@@ -5,23 +5,38 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "dev:demo": "vite --host 127.0.0.1 --mode demo",
+    "api:dev": "node --watch server/index.js",
+    "api:start": "node server/index.js",
     "validate:inventory": "node scripts/validate-audit-inventory.mjs",
-    "validate:migration": "node scripts/validate-supabase-migration.mjs",
-    "test:db-isolation": "node scripts/test-database-isolation.mjs",
-    "build": "npm run validate:inventory && npm run validate:migration && npm run test:db-isolation && vite build --base=/hastaneyonetimi/",
+    "test:private-api": "node scripts/test-private-api.mjs",
+    "validate:private-migration": "node scripts/validate-private-migration.mjs",
+    "validate:deployment": "node scripts/validate-deployment.mjs",
+    "build": "npm run validate:inventory && npm run validate:private-migration && npm run validate:deployment && npm run test:private-api && vite build --base=/",
+    "build:server": "npm run validate:inventory && npm run validate:private-migration && npm run test:private-api && vite build --base=/",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1",
+    "@fastify/cookie": "^11.1.5",
+    "@fastify/cors": "^11.4.3",
+    "@fastify/helmet": "^13.2.1",
+    "@fastify/jwt": "^10.2.9",
+    "@fastify/rate-limit": "^11.3.0",
     "@vitejs/plugin-react": "^4.3.4",
+    "bcryptjs": "^3.0.3",
+    "fastify": "^5.12.8",
     "lucide-react": "^0.468.0",
+    "nodemailer": "^10.6.5",
+    "otplib": "^13.6.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "typescript": "^5.7.2",
-    "vite": "^6.1.0"
+    "vite": "^6.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3"
+    "@electric-sql/pglite": "^0.6.3",
+    "@types/node": "^26.6.11"
   }
 }

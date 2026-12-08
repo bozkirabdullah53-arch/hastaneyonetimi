@@ -1,0 +1,1 @@
+Apply migrations in lexical order with the backend database owner account. API runtime must use a separate least-privilege role and must not receive superuser or schema-owner credentials. PostgreSQL must not publish a host port. Make a consistent encrypted backup before applying schema changes.

@@ -4,12 +4,11 @@ import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, Building2, Cal
 import './styles.css'
 
 import auditQuestionData from './audit-questions.json'
-import { demoAvailable, demoMode, supabase, supabaseConfigured } from './lib/supabase'
-import { createWorkspace, deleteFinancialRecord, getCurrentWorkspace, getMembershipStatus, getPendingMembershipRequests, insertFinancialRecord, isGlobalAdmin, listFinancialRecords, reviewMembershipRequest } from './lib/workspace-api'
-import { GLOBAL_ADMIN_EMAIL } from './lib/supabase'
+import { createWorkspace, getApiSession, listFinancialRecords, logout as apiLogout, privateApiConfigured, subscribeApiSession, listMembershipRequests, reviewMembershipRequest, insertFinancialRecord, apiMe, listWorkspaces, voidFinancialRecord } from './lib/private-api'
+import { messageFor } from './lib/private-api'
 
 const AuthGate = lazy(()=>import('./components/AuthGate').then(module=>({default:module.AuthGate})))
-const MfaGate = lazy(()=>import('./components/AuthGate').then(module=>({default:module.MfaGate})))
+const MembershipGate = lazy(()=>import('./components/AuthGate').then(module=>({default:module.MembershipStatus})))
 
 const navItems = [
   ['Özet', LayoutDashboard], ['Veri Merkezi', Database], ['Gelir-Gider', WalletCards], ['Bütçe', BarChart3], ['Denetim ve Kalite', ClipboardCheck], ['Raporlar', FileText], ['Odam ve Ayarlar', Settings]
@@ -22,22 +21,21 @@ const periodDate = label => { const [month,year]=label.toLocaleLowerCase('tr-TR'
 function App() {
   const [session, setSession] = useState(null)
   const [sessionChecked, setSessionChecked] = useState(false)
-  const [demo, setDemo] = useState(demoMode)
+  const [demo, setDemo] = useState(false)
   useEffect(() => {
-    if (!supabaseConfigured || !supabase || demo) { setSessionChecked(true); return }
-    supabase.auth.getSession().then(({ data }) => { setSession(data.session); setSessionChecked(true) })
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
-    return () => subscription.unsubscribe()
+    if (demo) { setSessionChecked(true); return }
+    const saved=getApiSession()
+    let active=true
+    if(saved.accessToken&&saved.user){apiMe().then(()=>{if(active)setSession(saved)}).catch(()=>{if(active){apiLogout().catch(()=>{});setSession(null)}}).finally(()=>{if(active)setSessionChecked(true)})}
+    else setSessionChecked(true)
+    return () => {active=false}
   }, [demo])
-  if (demo) return <AppShell demo />
   if (!sessionChecked) return <div className="auth-loading">Güvenli oturum kontrol ediliyor…</div>
-  if (!session) return <Suspense fallback={<div className="auth-loading">Giriş ekranı yükleniyor…</div>}><AuthGate configured={supabaseConfigured} demoAvailable={demoAvailable} onAuthenticated={setSession} onDemo={() => setDemo(true)} /></Suspense>
-  return <Suspense fallback={<div className="auth-loading">MFA doğrulaması yükleniyor…</div>}><MfaGate key={session.user.id} onReady={()=><MembershipRouter session={session} onSignOut={async()=>{await supabase.auth.signOut();setSession(null)}} />}/></Suspense>
+  if (!session) return <Suspense fallback={<div className="auth-loading">Giriş ekranı yükleniyor…</div>}><AuthGate onAuthenticated={setSession} /></Suspense>
+  return <Suspense fallback={<div className="auth-loading">Üyelik durumu yükleniyor…</div>}><PrivateMembershipRouter session={session} onSignOut={async()=>{await apiLogout();setSession(null)}}/></Suspense>
 }
 
-function MembershipRouter({session,onSignOut}){const [state,setState]=useState({loading:true,admin:false,status:null,error:''});useEffect(()=>{let active=true;Promise.all([isGlobalAdmin(),getMembershipStatus()]).then(([admin,status])=>{if(active)setState({loading:false,admin,status,error:''})}).catch(error=>{if(active)setState({loading:false,admin:false,status:null,error:error.message})});return()=>{active=false}},[]);if(state.loading)return <div className="auth-loading">Üyelik onayı denetleniyor…</div>;if(state.error)return <div className="auth-screen"><section className="auth-card"><div className="auth-message warning">Üyelik yetkisi doğrulanamadı. Erişim güvenlik nedeniyle kapalı. {state.error}</div><button className="auth-switch" onClick={onSignOut}>Çıkış yap</button></section></div>;if(state.admin)return <MembershipStatus session={session} status="approved" onSignOut={onSignOut} admin/>;if(state.status==='approved')return <AppShell session={session}/>;return <MembershipStatus session={session} status={state.status||'pending'} onSignOut={onSignOut}/>}
-
-function MembershipStatus({session,status,onSignOut,admin}){const [requests,setRequests]=useState([]);const [error,setError]=useState('');const [busy,setBusy]=useState('');useEffect(()=>{if(!admin)return;getPendingMembershipRequests().then(setRequests).catch(e=>setError(e.message))},[admin]);const decide=async(userId,decision)=>{setBusy(userId);try{await reviewMembershipRequest(userId,decision);setRequests(items=>items.filter(item=>item.user_id!==userId))}catch(e){setError(e.message)}finally{setBusy('')}};const firstName=session.user.user_metadata?.first_name||'';return <div className="auth-screen"><section className="auth-card membership-card"><div className="auth-brand"><span><ShieldCheck size={20}/></span><div><b>{admin?'Global yönetici':'Üyelik başvurusu'}</b><small>GÜVENLİ HESAP</small></div></div>{admin?<><p className="eyebrow">ÜYE ONAYI</p><h1>Başvuruları inceleyin</h1><p className="auth-description">Üyelik onayı çalışma alanı ve mali veriye erişim yetkisi verir.</p>{requests.length===0?<p className="empty-memberships">Bekleyen üyelik başvurusu yok.</p>:requests.map(item=><div className="membership-request" key={item.user_id}><div><b>{item.first_name} {item.surname}</b><span>{item.email}</span><small>{new Date(item.requested_at).toLocaleString('tr-TR')}</small></div><button disabled={busy===item.user_id} onClick={()=>decide(item.user_id,'approved')}>Onayla</button><button className="reject" disabled={busy===item.user_id} onClick={()=>decide(item.user_id,'rejected')}>Reddet</button></div>)}</>:<><p className="eyebrow">DURUM: {status==='pending'?'ONAY BEKLİYOR':status==='rejected'?'BAŞVURU REDDEDİLDİ':'ERİŞİM ASKIYA ALINDI'}</p><h1>{status==='pending'?'Başvurunuz incelemede':status==='rejected'?'Üyelik başvurunuz onaylanmadı':'Hesap erişiminiz askıya alındı'}</h1><p className="auth-description">{firstName?`${firstName}, `:''}global yönetici onayından sonra e-posta adresinize bilgi verilecek ve kurum odanızı oluşturabileceksiniz.</p><div className="auth-message">Hesap: {session.user.email}</div></>}<button className="auth-switch" onClick={onSignOut}>Güvenli çıkış yap</button>{error&&<div className="auth-message warning">{error}</div>}</section></div>}
+function PrivateMembershipRouter({session,onSignOut}){const [state,setState]=useState({loading:true,status:null,requests:[],error:'',admin:false,user:null});useEffect(()=>{let active=true;(async()=>{try{const me=await apiMe();if(me.globalAdmin){const requests=await listMembershipRequests();if(active)setState({loading:false,status:'approved',requests,error:'',admin:true,user:me})}else if(active)setState({loading:false,status:me.status,requests:[],error:'',admin:false,user:me})}catch(error){if(active)setState({loading:false,status:null,requests:[],error:messageFor(error),admin:false})}})();return()=>{active=false}},[]);const decide=async(userId,decision)=>{try{await reviewMembershipRequest(userId,decision);setState(s=>({...s,requests:s.requests.filter(item=>item.id!==userId)}))}catch(error){setState(s=>({...s,error:messageFor(error)}))}};if(state.loading)return <div className="auth-loading">Üyelik durumu doğrulanıyor…</div>;if(state.error)return <div className="auth-screen"><section className="auth-card"><div className="auth-message warning">Güvenli erişim doğrulanamadı: {state.error}</div><button className="auth-switch" onClick={onSignOut}>Çıkış yap</button></section></div>;if(state.admin)return <div className="auth-screen"><section className="auth-card membership-card"><div className="auth-brand"><span><ShieldCheck size={20}/></span><div><b>Global yönetici</b><small>ÜYELİK ONAYLARI</small></div></div><h1>Bekleyen başvurular</h1>{state.requests.length?state.requests.map(item=><div className="membership-request" key={item.id}><div><b>{item.first_name} {item.surname}</b><span>{item.email}</span><small>{new Date(item.requested_at).toLocaleString('tr-TR')}</small></div><button onClick={()=>decide(item.id,'approved')}>Onayla</button><button className="reject" onClick={()=>decide(item.id,'rejected')}>Reddet</button></div>):<p className="empty-memberships">Bekleyen başvuru yok.</p>}{state.error&&<div className="auth-message warning">{state.error}</div>}<button className="auth-switch" onClick={onSignOut}>Güvenli çıkış yap</button></section></div>;if(state.status!=='approved')return <MembershipGate user={state.user} status={state.status||'pending'} onSignOut={onSignOut}/>;return <AppShell session={session} />}
 
 function AppShell({ session, demo = false }) {
   const [active, setActive] = useState('Özet')
@@ -51,25 +49,25 @@ function AppShell({ session, demo = false }) {
   const [workspaceId, setWorkspaceId] = useState(null)
   const [dataReady, setDataReady] = useState(demo)
   const [range, setRange] = useState('Aylık')
-  const firstName = session?.user?.user_metadata?.first_name || (demo ? 'Demo' : '')
-  const surname = session?.user?.user_metadata?.surname || (demo ? 'Kullanıcı' : '')
+  const firstName = session?.user?.firstName || (demo ? 'Demo' : '')
+  const surname = session?.user?.surname || (demo ? 'Kullanıcı' : '')
   const displayName = [firstName ? `${firstName.slice(0,1).toLocaleUpperCase('tr-TR')}.` : '', surname].filter(Boolean).join(' ') || 'Kullanıcı'
   const initials = `${firstName.slice(0,1)}${surname.slice(0,1)}`.toLocaleUpperCase('tr-TR') || 'K'
   useEffect(() => {
     if (!demo && session) {
       let alive = true
-      Promise.all([getCurrentWorkspace(), supabase.auth.getUser()]).then(async ([workspace, { data: { user } }]) => {
+      listWorkspaces().then(async workspaces => {
         if (!alive) return
+        const workspace=workspaces[0]
         if (workspace) {
-        setInstitution({ name: workspace.institution_name, type: workspace.institution_type, fiscalYear: String(workspace.fiscal_year) })
-        window.localStorage.removeItem('hastane-yonetim-institution')
+          setInstitution({ name: workspace.name, type: workspace.institution_type, fiscalYear: String(workspace.fiscal_year) })
           setWorkspaceId(workspace.id)
           const remoteRecords = await listFinancialRecords(workspace.id)
           if (!alive) return
-          setRecords(remoteRecords.map(record => ({ id: record.id, kind: record.event_type, category: record.category, amount: Number(record.amount), month: new Date(record.period_month).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}), unit: record.unit_name, source: record.source })))
+          setRecords(remoteRecords.records.map(record => ({ id: record.id, kind: record.event_type, category: record.category, amount: Number(record.amount), month: new Date(record.period_month).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}), unit: record.unit_name, source: record.source_reference||'Manuel giriş' })))
         }
         if (!alive) return
-        if (!workspace && user) setSetupOpen(true)
+        if (!workspace) setSetupOpen(true)
         setDataReady(true)
       }).catch(() => { if (alive) { setDataReady(true); notify('Güvenli veriler yüklenemedi; yeniden deneyin.') } })
       return () => { alive = false }
@@ -85,9 +83,7 @@ function AppShell({ session, demo = false }) {
   const saveInstitution = async (data) => {
     if (!demo) {
       try {
-        const workspace = workspaceId
-          ? (await supabase.from('workspaces').update({ institution_name: data.name, institution_type: data.type, fiscal_year: Number(data.fiscalYear) }).eq('id', workspaceId).select().single()).data
-          : await createWorkspace({ institutionName: data.name, institutionType: data.type, fiscalYear: data.fiscalYear })
+        const workspace = await createWorkspace({ name: data.name, institutionType: data.type, fiscalYear: data.fiscalYear })
         setWorkspaceId(workspace.id)
         setInstitution(data)
         setPeriod(`Ocak ${data.fiscalYear}`)
@@ -107,7 +103,8 @@ function AppShell({ session, demo = false }) {
   const addRecord = async (record) => {
     if (!demo) {
       try {
-        const saved = await insertFinancialRecord(workspaceId, { ...record, ...periodDate(record.month) })
+        const period=periodDate(record.month)
+        const saved = await insertFinancialRecord(workspaceId, { periodMonth:`${period.monthYear}-${String(period.monthNumber).padStart(2,'0')}-01`,kind:record.kind,category:record.category,amount:record.amount,unitName:record.unit,measurementBasis:record.measurementBasis||'accrual' })
         setRecords(current => [{ ...record, id: saved.id }, ...current])
         notify('Kayıt güvenli çalışma alanına kaydedildi')
       } catch (error) { notify(error.message || 'Kayıt sunucuya kaydedilemedi') }
@@ -117,7 +114,7 @@ function AppShell({ session, demo = false }) {
   }
   const removeRecord = async (id) => {
     if (!demo) {
-      try { await deleteFinancialRecord(id); setRecords(current=>current.filter(item=>item.id!==id)); notify('Kayıt sunucuda silindi ve revizyon geçmişi korundu') }
+      try { await voidFinancialRecord(workspaceId,id,'Kullanıcı tarafından düzeltme amacıyla iptal edildi.'); setRecords(current=>current.filter(item=>item.id!==id)); notify('Kayıt gerekçeli olarak iptal edildi; revizyon geçmişi korundu') }
       catch(error) { notify(error.message || 'Kayıt silinemedi') }
       return
     }
@@ -129,12 +126,12 @@ function AppShell({ session, demo = false }) {
       <div className="brand"><button className="brand-home" aria-label="Yönetim Özeti ana sayfasına git" onClick={() => { setActive('Özet'); setMenuOpen(false) }}><div className="brand-mark"><Activity size={20}/></div><div><strong>Hastane</strong><span>YÖNETİM MERKEZİ</span></div></button><button className="icon-btn close-menu" onClick={() => setMenuOpen(false)} aria-label="Menüyü kapat"><X size={18}/></button></div>
       <button className="workspace" onClick={() => setSetupOpen(true)}><div className="workspace-icon"><Building2 size={16}/></div><div><small>ÇALIŞMA ALANI</small><b>{institution?.name || 'Kurum bilgisi gerekli'}</b></div><ChevronDown size={15}/></button>
       <nav>{navItems.map(([label, Icon]) => <button key={label} className={active === label ? 'nav-item active' : 'nav-item'} onClick={() => { setActive(label); setMenuOpen(false) }}><Icon size={18}/><span>{label}</span>{label === 'Denetim ve Kalite' && <i>12</i>}</button>)}</nav>
-      <div className="sidebar-foot"><div className="security"><ShieldCheck size={16}/><span>{demo ? 'Yerel demo · bu tarayıcı' : 'Sunucu oturumu · özel oda'}</span></div><div className="user"><div className="avatar">{initials}</div><div className="user-label"><b>{displayName}</b><small>{demo ? 'Demo' : 'Üye'}</small></div><button className="text-btn" onClick={async()=>{if(demo){setDemo(false);return}await supabase.auth.signOut();setSession(null)}}>{demo?'Çık':'Çıkış'}</button></div></div>
+      <div className="sidebar-foot"><div className="security"><ShieldCheck size={16}/><span>{demo ? 'Yerel demo · bu tarayıcı' : 'Özel API · MFA korumalı'}</span></div><div className="user"><div className="avatar">{initials}</div><div className="user-label"><b>{displayName}</b><small>{demo ? 'Demo' : 'Üye'}</small></div><button className="text-btn" onClick={async()=>{if(demo){setDemo(false);return}await apiLogout();setSession(null)}}>{demo?'Çık':'Çıkış'}</button></div></div>
     </aside>
     <main className="main">
       <header className="topbar"><button className="icon-btn menu-toggle" onClick={() => setMenuOpen(true)}><Menu size={21}/></button><div className="breadcrumbs"><span>Çalışma alanı</span><b>/</b><strong>{active}</strong></div><div className="top-actions"><select className="period period-select" aria-label="Rapor dönemi" value={range} onChange={e => { setRange(e.target.value); setPeriod(e.target.value) }}><option value="Aylık">Aylık</option><option value="3 Aylık">3 Aylık</option><option value="6 Aylık">6 Aylık</option><option value="Yıllık">Yıllık</option></select><button className="icon-btn notification" onClick={() => notify('Yeni bir uyarı bulunmuyor')}><Bell size={18}/><i></i></button><div className="top-avatar">{initials}</div></div></header>
       <div className="content"><div className="page-heading"><div><p className="eyebrow">8 ARALIK 2026 · SALI</p><h1>{active === 'Özet' ? 'Yönetim Özeti' : active}</h1><p className="subheading">Hastanenizin mali ve operasyonel görünümü tek ekranda.</p></div><button className="primary" onClick={() => notify('Yeni kayıt akışı hazırlandı')}><Plus size={17}/> Yeni kayıt</button></div>
-          {active === 'Özet' ? <Dashboard notify={notify} records={records} range={range}/> : active === 'Veri Merkezi' ? <DataCenter records={records} addRecord={addRecord} removeRecord={removeRecord} notify={notify}/> : active === 'Gelir-Gider' ? <IncomeExpensePage records={records} range={range} setRange={setRange} setActive={setActive}/> : active === 'Bütçe' ? <BudgetPage records={records} budgets={budgets} setBudgets={setBudgets} range={range} notify={notify}/> : active === 'Denetim ve Kalite' ? <AuditPage notify={notify} demo={demo} userId={session?.user?.id}/> : active === 'Raporlar' ? <ReportsPage records={records} notify={notify} range={range} setRange={setRange}/> : active === 'Odam ve Ayarlar' ? <SettingsPage institution={institution} onSave={saveInstitution} records={records} notify={notify}/> : null}
+          {active === 'Özet' ? <Dashboard notify={notify} records={records} range={range}/> : active === 'Veri Merkezi' ? <DataCenter records={records} addRecord={addRecord} removeRecord={removeRecord} notify={notify}/> : active === 'Gelir-Gider' ? <IncomeExpensePage records={records} range={range} setRange={setRange} setActive={setActive}/> : active === 'Bütçe' ? demo ? <BudgetPage records={records} budgets={budgets} setBudgets={setBudgets} range={range} notify={notify}/> : <ServerFeaturePending title="Bütçe"/> : active === 'Denetim ve Kalite' ? demo ? <AuditPage notify={notify} demo={demo} userId={session?.user?.id}/> : <ServerFeaturePending title="Denetim ve Kalite"/> : active === 'Raporlar' ? <ReportsPage records={records} notify={notify} range={range} setRange={setRange}/> : active === 'Odam ve Ayarlar' ? <SettingsPage institution={institution} onSave={saveInstitution} records={records} notify={notify} demo={demo}/> : null}
       </div>
     </main>
     {toast && <div className="toast"><ShieldCheck size={17}/>{toast}</div>}
@@ -156,6 +153,7 @@ function InstitutionSetup({ initial, onSave, onClose }) {
     <button className="primary setup-save" disabled={!valid} onClick={() => onSave({ name: name.trim(), type, fiscalYear })}><ShieldCheck size={17}/> Güvenli çalışma alanını oluştur</button>
   </section></div>
 }
+function ServerFeaturePending({title}){return <section className="panel feature-pending"><div className="empty-icon"><ShieldCheck size={24}/></div><h2>{title} sunucu bağlantısı bekliyor</h2><p>Bu bölüm, kullanıcı ve oda verilerinin PostgreSQL API’sine taşınması tamamlanana kadar güvenli kullanım için kapalıdır. Mevcut tarayıcı taslakları sunucu kayıtları gibi gösterilmez.</p></section>}
 
 function Dashboard({ notify, records, range }) { const periodRecords=records.filter(item=>range==='Aylık'?item.month==='Ocak 2026':range==='3 Aylık'?['Ocak 2026','Şubat 2026','Mart 2026'].includes(item.month):range==='6 Aylık'?['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026'].includes(item.month):item.month?.endsWith('2026')); const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + Number(item.amount), 0); const expense = periodRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + Number(item.amount), 0); const total = periodRecords.length; return <>
   <div className="status-strip"><div className="status-dot"></div><span>Veri durumu: <b>Taslak</b></span><span className="separator">·</span><span>Son güncelleme: 8 Aralık 2026, 14:32</span><button onClick={() => notify('Veri kalite görünümü açıldı')}>Veri kalitesini incele <ArrowUpRight size={14}/></button></div>
@@ -225,7 +223,7 @@ function BudgetPage({ records, budgets, setBudgets, range, notify }) {
   const save=e=>{e.preventDefault();if(!amount||Number(amount)<=0)return;const next=[...budgets,{id:Date.now(),category,amount:Number(amount),month:'Ocak 2026'}];setBudgets(next);localStorage.setItem('hastane-yonetim-budgets',JSON.stringify(next));setAmount('');notify('Bütçe taslağı kaydedildi')}
   return <><div className="report-toolbar"><div><p className="eyebrow">BÜTÇE-GERÇEKLEŞEN</p><h2>{range} karşılaştırması</h2></div><div className="range-tabs">{['Aylık','3 Aylık','6 Aylık','Yıllık'].map(x=><button key={x} className={range===x?'range-tab active':'range-tab'} onClick={()=>notify('Dönemi üst bardan değiştirebilirsiniz')}>{x}</button>)}</div></div><section className="report-metrics"><Metric label="Bütçe" value={budgetTotal?`₺ ${budgetTotal.toLocaleString('tr-TR')}`:'Bütçe girilmedi'} change={`${budgetItems.length} kalem`} warning={!budgetTotal}/><Metric label="Gerçekleşen gider" value={`₺ ${actualTotal.toLocaleString('tr-TR')}`} change={`${actuals.length} kayıt`} up={false}/><Metric label="Sapma" value={budgetTotal?`₺ ${variance.toLocaleString('tr-TR')}`:'Hesaplanamaz'} change={budgetTotal?(variance>0?'Bütçe aşıldı':'Bütçe içinde'):'Bütçe verisi gerekli'} warning={budgetTotal&&variance>0}/><Metric label="Sapma oranı" value={budgetTotal?`${(variance/budgetTotal*100).toLocaleString('tr-TR',{maximumFractionDigits:1})}%`:'Hesaplanamaz'} change="Gerçekleşen / bütçe" warning={!budgetTotal}/></section><div className="report-grid"><section className="panel"><div className="panel-head"><div><p className="eyebrow">BÜTÇE KALEMLERİ</p><h2>Gider planı ekle</h2></div></div><form className="budget-form" onSubmit={save}><label>Gider kalemi<select value={category} onChange={e=>setCategory(e.target.value)}>{expenseCategories.map(x=><option key={x}>{x}</option>)}</select></label><label>Aylık bütçe (TL)<input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0,00" required/></label><button className="primary"><Plus size={16}/> Bütçeyi ekle</button></form>{budgets.length>0&&<div className="record-table">{budgets.map(b=><div className="record-row" key={b.id}><div><b>{b.category}</b><small>Bütçe · {b.month}</small></div><span>{b.month}</span><span>Gider</span><strong>₺ {Number(b.amount).toLocaleString('tr-TR')}</strong><span/></div>)}</div>}</section><section className="panel report-alerts"><div className="panel-head"><div><p className="eyebrow">SAPMA VE AKSİYON</p><h2>Kontrol notu</h2></div></div>{!budgetTotal?<div className="alert-row neutral"><AlertTriangle size={16}/><span>Bütçe tutarı girilmediği için sapma hesaplanmıyor. Bütçe yokluğu sıfır bütçe kabul edilmez.</span></div>:variance>0?<div className="alert-row danger-alert"><AlertTriangle size={16}/><span>Giderler bütçeyi ₺ {variance.toLocaleString('tr-TR')} aştı. Kalem ve kayıt kaynaklarını inceleyin.</span></div>:<div className="alert-row good-alert"><CheckCircle2 size={16}/><span>Gerçekleşen gider bütçe sınırları içinde.</span></div>}</section></div></>
 }
-function SettingsPage({institution,onSave,records,notify}) { const [name,setName]=useState(institution?.name||'');const [type,setType]=useState(institution?.type||'');const [year,setYear]=useState(institution?.fiscalYear||'2026');const save=e=>{e.preventDefault();onSave({name,type,fiscalYear:year})};const download=()=>{const blob=new Blob([JSON.stringify({institution,records},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hastane-veri-yedegi.json';a.click();URL.revokeObjectURL(a.href);notify('Veri yedeği indirildi')};return <div className="settings-grid"><section className="panel"><div className="panel-head"><div><p className="eyebrow">KURUM PROFİLİ</p><h2>Kurum bilgilerini düzenle</h2></div></div><form className="settings-form" onSubmit={save}><label>Hastane / kurum adı<input value={name} onChange={e=>setName(e.target.value)} required/></label><label>Kurum tipi<select value={type} onChange={e=>setType(e.target.value)}><option>Devlet hastanesi</option><option>Şehir hastanesi</option><option>Özel hastane</option><option>Üniversite hastanesi</option><option>Diğer</option></select></label><label>Mali yıl<select value={year} onChange={e=>setYear(e.target.value)}>{['2026','2027','2028'].map(y=><option key={y}>{y}</option>)}</select></label><button className="primary"><CheckCircle2 size={16}/> Kurum bilgilerini kaydet</button></form></section><section className="panel"><div className="panel-head"><div><p className="eyebrow">VERİ YÖNETİMİ</p><h2>Dışa aktarım</h2></div></div><p className="settings-description">Bu prototipte kayıtlar bu tarayıcıda saklanır. Düzenli yedek için oda bilgilerini ve mali kayıtları JSON dosyası olarak indirin.</p><button className="outline" onClick={download}><Upload size={16}/> Verilerimi dışa aktar</button><div className="local-warning"><AlertTriangle size={16}/><span>Tarayıcı depolaması sunucu yedeği, MFA veya oda erişim güvenliği yerine geçmez. Hassas/gerçek hasta verisi girmeyin.</span></div></section></div>}
+function SettingsPage({institution,onSave,records,notify,demo=false}) { const [name,setName]=useState(institution?.name||'');const [type,setType]=useState(institution?.type||'');const [year,setYear]=useState(institution?.fiscalYear||'2026');const save=e=>{e.preventDefault();onSave({name,type,fiscalYear:year})};const download=()=>{const blob=new Blob([JSON.stringify({institution,records},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hastane-veri-yedegi.json';a.click();URL.revokeObjectURL(a.href);notify('Veri yedeği indirildi')};return <div className="settings-grid"><section className="panel"><div className="panel-head"><div><p className="eyebrow">KURUM PROFİLİ</p><h2>Kurum bilgilerini düzenle</h2></div></div><form className="settings-form" onSubmit={save}><label>Hastane / kurum adı<input value={name} onChange={e=>setName(e.target.value)} required/></label><label>Kurum tipi<select value={type} onChange={e=>setType(e.target.value)}><option>Devlet hastanesi</option><option>Şehir hastanesi</option><option>Özel hastane</option><option>Üniversite hastanesi</option><option>Diğer</option></select></label><label>Mali yıl<select value={year} onChange={e=>setYear(e.target.value)}>{['2026','2027','2028'].map(y=><option key={y}>{y}</option>)}</select></label><button className="primary"><CheckCircle2 size={16}/> Kurum bilgilerini kaydet</button></form></section><section className="panel"><div className="panel-head"><div><p className="eyebrow">VERİ YÖNETİMİ</p><h2>Dışa aktarım</h2></div></div><p className="settings-description">{demo?'Demo kayıtları yalnız bu tarayıcıda saklanır.':'Mali kayıtlar sunucu API’sinde tutulur. Denetim ve bütçe cevapları sunucu API’sine aktarılıncaya kadar bu alanlar kapalıdır.'}</p>{demo?<button className="outline" onClick={download}><Upload size={16}/> Verilerimi dışa aktar</button>:<button className="outline" disabled onClick={()=>notify('Sunucu yedek dışa aktarımı sonraki aşamada bağlanacak')}><Upload size={16}/> Sunucu yedeği henüz etkin değil</button>}<div className="local-warning"><AlertTriangle size={16}/><span>{demo?'Demo verilerini gerçek/hassas kurum verisi olarak kullanmayın.':'Hastane verileri kendi sunucusundadır. Yedekleme ve geri yükleme otomasyonu tamamlanmadan canlı veriye geçmeyin.'}</span></div></section></div>}
 function ReportsPage({ records, notify, range, setRange }) {
   const periodRecords = records.filter(item => range === 'Aylık' ? item.month === 'Ocak 2026' : range === '3 Aylık' ? ['Ocak 2026','Şubat 2026','Mart 2026'].includes(item.month) : range === '6 Aylık' ? ['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026'].includes(item.month) : item.month?.endsWith('2026'))
   const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + Number(item.amount), 0)
