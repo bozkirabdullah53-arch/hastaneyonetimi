@@ -15,6 +15,41 @@ export async function getCurrentWorkspace() {
   return data
 }
 
+export async function ensureMembershipRequest() {
+  const client = requireClient()
+  const { data, error } = await client.rpc('submit_membership_request')
+  if (error) throw error
+  return data
+}
+
+export async function getMembershipStatus() {
+  const client = requireClient()
+  const { data, error } = await client.rpc('current_membership_status')
+  if (error) throw error
+  return data
+}
+
+export async function isGlobalAdmin() {
+  const client = requireClient()
+  const { data, error } = await client.rpc('is_global_admin')
+  if (error) throw error
+  return data === true
+}
+
+export async function getPendingMembershipRequests() {
+  const client = requireClient()
+  const { data, error } = await client.from('membership_requests').select('user_id,email,first_name,surname,status,requested_at').eq('status','pending').order('requested_at')
+  if (error) throw error
+  return data
+}
+
+export async function reviewMembershipRequest(userId, decision, note = '') {
+  const client = requireClient()
+  const { data, error } = await client.rpc('review_membership_request', { target_user: userId, decision, note })
+  if (error) throw error
+  return data
+}
+
 export async function createWorkspace({ institutionName, institutionType, fiscalYear }) {
   const client = requireClient()
   const { data, error } = await client.rpc('create_private_workspace', {

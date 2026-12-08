@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
 
-const sql = await readFile(new URL('../supabase/migrations/20261208190000_private_workspace_core.sql', import.meta.url), 'utf8')
+const sql = await readFile(new URL('../supabase/migrations/20261208200000_membership_approval.sql', import.meta.url), 'utf8')
 const db = new PGlite()
 const userA = '00000000-0000-4000-8000-000000000001'
 const userB = '00000000-0000-4000-8000-000000000002'
@@ -16,12 +16,16 @@ try {
     create schema auth;
     create role anon nologin;
     create role authenticated nologin;
-    create table auth.users(id uuid primary key);
+    create table auth.users(id uuid primary key,email text,raw_user_meta_data jsonb default '{}'::jsonb);
     create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
     create function auth.jwt() returns jsonb language sql stable as $$ select coalesce(nullif(current_setting('request.jwt.claims',true),'')::jsonb,'{}'::jsonb) $$;
-    insert into auth.users(id) values ('${userA}'),('${userB}');
   `)
   await db.exec(sql)
+  await db.exec(`insert into auth.users(id,email,raw_user_meta_data) values ('${userA}','abdullahbozkir@gmail.com','{"first_name":"Abdullah","surname":"Bozkır"}'),('${userB}','owner-b@example.test','{"first_name":"Owner","surname":"Beta"}')`)
+  const adminSeed = await db.query(`select status from public.membership_requests where user_id=$1`,[userA])
+  assert.equal(adminSeed.rows[0].status,'approved','configured global administrator is pre-approved')
+  const adminSeedRow = await db.query(`select email from public.global_admins where user_id=$1`,[userA])
+  assert.equal(adminSeedRow.rows[0].email,'abdullahbozkir@gmail.com','global admin identity seeded from verified Auth account')
   await db.exec(`grant usage on schema public to authenticated; grant authenticated to current_user;`)
   await db.exec(`
     insert into public.workspaces(id,owner_id,institution_name,institution_type,fiscal_year)
@@ -47,6 +51,23 @@ try {
   await db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub','${userA}',false); select set_config('request.jwt.claims','{"sub":"${userA}","role":"authenticated","aal":"aal1"}',false);`)
   const mfaRows = await db.query(`select id from public.financial_records`)
   assert.equal(mfaRows.rows.length,0,'aal1 session cannot read sensitive rows')
+  await db.exec(`reset role`)
+  const pendingStatus = await db.query(`select status from public.membership_requests where user_id=$1`,[userB])
+  assert.equal(pendingStatus.rows[0].status,'pending','new member starts pending')
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub','${userA}',false); select set_config('request.jwt.claims','{"sub":"${userA}","email":"abdullahbozkir@gmail.com","role":"authenticated","aal":"aal2"}',false);`)
+  await db.query(`select public.review_membership_request($1,'approved','Test approval')`,[userB])
+  await db.exec(`reset role`)
+  const approvedMembership = await db.query(`select status,reviewed_by from public.membership_requests where user_id=$1`,[userB])
+  assert.equal(approvedMembership.rows[0].status,'approved','global admin can approve a pending member')
+  assert.equal(approvedMembership.rows[0].reviewed_by,userA,'approval records reviewing admin')
+  await db.exec(`update public.membership_requests set status='pending',reviewed_at=null,reviewed_by=null where user_id='${userB}'`)
+  await db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub','${userB}',false); select set_config('request.jwt.claims','{"sub":"${userB}","role":"authenticated","aal":"aal2"}',false);`)
+  const pendingAdmin = await db.query(`select public.is_global_admin() as allowed`)
+  assert.equal(pendingAdmin.rows[0].allowed,false,'non-global member cannot act as admin')
+  const pendingRows = await db.query(`select id from public.financial_records`)
+  assert.equal(pendingRows.rows.length,0,'pending member cannot read protected rows')
+  await assert.rejects(db.query(`select public.create_private_workspace('Pending hospital','State hospital',2026::smallint)`),error=>error.code==='42501','pending member cannot create a workspace')
+  await assert.rejects(db.query(`select public.review_membership_request($1,'approved','unauthorized')`,[userA]),error=>error.code==='42501','pending member cannot approve another account')
 
   await db.exec(`reset role; set role authenticated; select set_config('request.jwt.claim.sub','${userA}',false); select set_config('request.jwt.claims','{"sub":"${userA}","role":"authenticated","aal":"aal2"}',false);`)
   const voidResult = await db.query(`select public.void_financial_record($1,$2)`,[draftRecord,'Test correction reason'])

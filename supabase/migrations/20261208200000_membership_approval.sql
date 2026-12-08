@@ -9,6 +9,99 @@ create table if not exists public.workspaces (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists public.membership_requests (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  first_name text not null check (length(trim(first_name)) between 1 and 80),
+  surname text not null check (length(trim(surname)) between 1 and 100),
+  status text not null default 'pending' check (status in ('pending','approved','rejected','suspended')),
+  requested_at timestamptz not null default now(),
+  reviewed_at timestamptz,
+  reviewed_by uuid references auth.users(id),
+  review_note text,
+  check ((status='pending' and reviewed_at is null and reviewed_by is null) or status<>'pending')
+);
+
+create table if not exists public.global_admins (
+  user_id uuid primary key references auth.users(id) on delete restrict,
+  email text not null unique,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.is_global_admin()
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from public.global_admins a
+    where a.user_id=auth.uid()
+      and lower(a.email)=lower(coalesce(auth.jwt()->>'email',''))
+      and coalesce(auth.jwt()->>'aal','aal1')='aal2'
+  );
+$$;
+
+create or replace function public.current_membership_status()
+returns text language sql stable security definer set search_path = '' as $$
+  select case
+    when public.is_global_admin() then 'approved'
+    else (select r.status from public.membership_requests r where r.user_id=auth.uid())
+  end;
+$$;
+
+create or replace function public.submit_membership_request()
+returns public.membership_requests
+language plpgsql security definer set search_path = '' as $$
+declare created public.membership_requests;
+declare metadata jsonb;
+begin
+  if auth.uid() is null then raise exception 'authentication required' using errcode='28000'; end if;
+  metadata := coalesce(auth.jwt()->'user_metadata','{}'::jsonb);
+  insert into public.membership_requests(user_id,email,first_name,surname)
+  values(auth.uid(),lower(auth.jwt()->>'email'),trim(metadata->>'first_name'),trim(metadata->>'surname'))
+  on conflict(user_id) do nothing
+  returning * into created;
+  if created.user_id is null then select * into created from public.membership_requests where user_id=auth.uid(); end if;
+  return created;
+end;
+$$;
+
+create or replace function public.review_membership_request(target_user uuid, decision text, note text default null)
+returns public.membership_requests
+language plpgsql security definer set search_path = '' as $$
+declare reviewed public.membership_requests;
+begin
+  if not public.is_global_admin() then raise exception 'global administrator required' using errcode='42501'; end if;
+  if decision not in ('approved','rejected','suspended') then raise exception 'invalid membership decision' using errcode='22023'; end if;
+  update public.membership_requests
+    set status=decision,reviewed_at=now(),reviewed_by=auth.uid(),review_note=nullif(trim(note),'')
+    where user_id=target_user and status in ('pending','approved')
+    returning * into reviewed;
+  if reviewed.user_id is null then raise exception 'membership request not found' using errcode='P0002'; end if;
+  return reviewed;
+end;
+$$;
+
+create or replace function public.bootstrap_global_admin()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if lower(new.email)='abdullahbozkir@gmail.com' then
+    insert into public.global_admins(user_id,email)
+    values(new.id,lower(new.email))
+    on conflict(user_id) do update set email=excluded.email;
+    insert into public.membership_requests(user_id,email,first_name,surname,status,reviewed_at,review_note)
+    values(new.id,lower(new.email),coalesce(new.raw_user_meta_data->>'first_name','Abdullah'),coalesce(new.raw_user_meta_data->>'surname','Bozkır'),'approved',now(),'Global yönetici seed hesabı')
+    on conflict(user_id) do update set status='approved';
+  else
+    insert into public.membership_requests(user_id,email,first_name,surname,status)
+    values(new.id,lower(new.email),coalesce(new.raw_user_meta_data->>'first_name',''),coalesce(new.raw_user_meta_data->>'surname',''),'pending')
+    on conflict(user_id) do nothing;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists auth_user_membership_bootstrap on auth.users;
+create trigger auth_user_membership_bootstrap after insert on auth.users
+for each row execute function public.bootstrap_global_admin();
+
 create table if not exists public.financial_records (
   id uuid primary key default gen_random_uuid(),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
@@ -238,6 +331,7 @@ declare created public.workspaces;
 begin
   if auth.uid() is null then raise exception 'authentication required' using errcode='28000'; end if;
   if coalesce(auth.jwt()->>'aal','aal1') <> 'aal2' then raise exception 'mfa required' using errcode='42501'; end if;
+  if public.current_membership_status() <> 'approved' then raise exception 'membership approval required' using errcode='42501'; end if;
   insert into public.workspaces(owner_id,institution_name,institution_type,fiscal_year)
   values(auth.uid(),trim(p_institution_name),p_institution_type,p_fiscal_year)
   returning * into created;
@@ -253,6 +347,11 @@ $$;
 revoke all on function public.user_owns_workspace(uuid) from public, anon;
 grant execute on function public.user_owns_workspace(uuid) to authenticated;
 revoke all on function public.capture_record_revision() from public, anon, authenticated;
+revoke all on function public.bootstrap_global_admin() from public, anon, authenticated;
+revoke all on function public.submit_membership_request() from public, anon;
+revoke all on function public.review_membership_request(uuid,text,text) from public, anon;
+revoke all on function public.is_global_admin() from public, anon;
+revoke all on function public.current_membership_status() from public, anon;
 
 create or replace function public.void_financial_record(target_id uuid, reason text)
 returns void language plpgsql security invoker set search_path = '' as $$
@@ -266,6 +365,8 @@ end;
 $$;
 
 alter table public.workspaces enable row level security;
+alter table public.membership_requests enable row level security;
+alter table public.global_admins enable row level security;
 alter table public.financial_records enable row level security;
 alter table public.budgets enable row level security;
 alter table public.audit_runs enable row level security;
@@ -275,34 +376,45 @@ alter table public.audit_events enable row level security;
 alter table public.record_revisions enable row level security;
 
 create policy workspaces_select_owner on public.workspaces for select to authenticated using (owner_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2');
-create policy workspaces_insert_owner on public.workspaces for insert to authenticated with check (owner_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2');
-create policy workspaces_update_owner on public.workspaces for update to authenticated using (owner_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2') with check (owner_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2');
+create policy workspaces_insert_owner on public.workspaces for insert to authenticated with check (owner_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2' and public.current_membership_status()='approved');
+create policy workspaces_update_owner on public.workspaces for update to authenticated using (owner_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2' and public.current_membership_status()='approved') with check (owner_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2' and public.current_membership_status()='approved');
+
+create policy membership_request_select_self_or_admin on public.membership_requests for select to authenticated
+  using (user_id=auth.uid() or public.is_global_admin());
+create policy global_admin_select_self on public.global_admins for select to authenticated
+  using (user_id=auth.uid() and coalesce(auth.jwt()->>'aal','aal1')='aal2');
 
 create policy financial_records_owner_all on public.financial_records for all to authenticated
-  using (public.user_owns_workspace(workspace_id)) with check (public.user_owns_workspace(workspace_id));
+  using (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved') with check (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 create policy budgets_owner_all on public.budgets for all to authenticated
-  using (public.user_owns_workspace(workspace_id)) with check (public.user_owns_workspace(workspace_id));
+  using (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved') with check (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 create policy audit_runs_owner_all on public.audit_runs for all to authenticated
-  using (public.user_owns_workspace(workspace_id)) with check (public.user_owns_workspace(workspace_id));
+  using (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved') with check (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 create policy audit_answers_owner_all on public.audit_answers for all to authenticated
-  using (public.user_owns_workspace(workspace_id)) with check (public.user_owns_workspace(workspace_id));
+  using (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved') with check (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 create policy findings_owner_all on public.findings for all to authenticated
-  using (public.user_owns_workspace(workspace_id)) with check (public.user_owns_workspace(workspace_id));
+  using (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved') with check (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 create policy audit_events_select_owner on public.audit_events for select to authenticated
-  using (public.user_owns_workspace(workspace_id));
+  using (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 create policy audit_events_insert_owner on public.audit_events for insert to authenticated
-  with check (actor_id=auth.uid() and public.user_owns_workspace(workspace_id));
+  with check (actor_id=auth.uid() and public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 create policy record_revisions_select_owner on public.record_revisions for select to authenticated
-  using (public.user_owns_workspace(workspace_id));
+  using (public.user_owns_workspace(workspace_id) and public.current_membership_status()='approved');
 
 revoke all on public.workspaces,public.financial_records,public.budgets,public.audit_runs,public.audit_answers,public.findings,public.audit_events,public.record_revisions from anon;
+revoke all on public.membership_requests,public.global_admins from anon;
 grant select,insert,update on public.workspaces to authenticated;
+grant select on public.membership_requests,public.global_admins to authenticated;
 grant select,insert,update on public.financial_records,public.budgets,public.audit_runs,public.audit_answers,public.findings to authenticated;
 grant select,insert on public.audit_events to authenticated;
 grant select on public.record_revisions to authenticated;
 grant usage,select on sequence public.audit_events_id_seq to authenticated;
 grant execute on function public.create_private_workspace(text,text,smallint) to authenticated;
 grant execute on function public.void_financial_record(uuid,text) to authenticated;
+grant execute on function public.current_membership_status() to authenticated;
+grant execute on function public.submit_membership_request() to authenticated;
+grant execute on function public.review_membership_request(uuid,text,text) to authenticated;
+grant execute on function public.is_global_admin() to authenticated;
 
 create or replace function public.reject_audit_event_mutation()
 returns trigger language plpgsql set search_path = '' as $$

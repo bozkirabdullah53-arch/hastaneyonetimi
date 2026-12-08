@@ -6,6 +6,8 @@ export function AuthGate({ onAuthenticated, configured, demoAvailable, onDemo })
   const [mode, setMode] = useState('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [surname, setSurname] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -19,7 +21,7 @@ export function AuthGate({ onAuthenticated, configured, demoAvailable, onDemo })
     setBusy(true)
     try {
       const result = mode === 'signup'
-        ? await supabase.auth.signUp({ email: email.trim(), password })
+        ? await supabase.auth.signUp({ email: email.trim(), password, options: { data: { first_name: firstName.trim(), surname: surname.trim() } } })
         : await supabase.auth.signInWithPassword({ email: email.trim(), password })
       if (result.error) throw result.error
       if (result.data.session) onAuthenticated(result.data.session)
@@ -31,7 +33,7 @@ export function AuthGate({ onAuthenticated, configured, demoAvailable, onDemo })
     }
   }
 
-  return <div className="auth-screen"><section className="auth-card"><div className="auth-brand"><span><Activity size={20}/></span><div><b>Hastane</b><small>YÖNETİM MERKEZİ</small></div></div><p className="eyebrow">GÜVENLİ ÇALIŞMA ALANI</p><h1>{mode === 'signin' ? 'Hesabınıza giriş yapın' : 'Hesap oluşturun'}</h1><p className="auth-description">Her hesap kendi özel çalışma alanını kullanır. Kurum adını bilmek başka bir hesabın verilerine erişim sağlamaz.</p>{configured?<form onSubmit={submit}><label>E-posta<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Parola<input type="password" autoComplete={mode==='signin'?'current-password':'new-password'} minLength="12" value={password} onChange={e=>setPassword(e.target.value)} required/><small>En az 12 karakter kullanın.</small></label><button className="primary auth-submit" disabled={busy}>{busy?'İşleniyor…':mode==='signin'?'Giriş yap':'Hesap oluştur'}<ArrowRight size={16}/></button></form>:<div className="auth-message warning" role="status">Güvenli sunucu bağlantısı henüz yapılandırılmadı. Gerçek veriler bu yayında saklanamaz.</div>}{message&&<div className="auth-message" role="status">{message}</div>}{configured&&<button className="auth-switch" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setMessage('')}}>{mode==='signin'?'İlk kez mi kullanıyorsunuz? Hesap oluşturun':'Zaten hesabınız var mı? Giriş yapın'}</button>}{demoAvailable&&<button className="auth-demo" onClick={onDemo}>Yerel demo modunu aç <span>Bu tarayıcıda saklanır, diğer bilgisayarlara paylaşılmaz.</span></button>}<div className="auth-security"><ShieldCheck size={16}/><span>Oda erişimi sunucuda doğrulanır. Paylaşılan veya örnek mali veri yoktur.</span></div></section></div>
+  return <div className="auth-screen"><section className="auth-card"><div className="auth-brand"><span><Activity size={20}/></span><div><b>Hastane</b><small>YÖNETİM MERKEZİ</small></div></div><p className="eyebrow">GÜVENLİ ÇALIŞMA ALANI</p><h1>{configured ? (mode === 'signin' ? 'Hesabınıza giriş yapın' : 'Üyelik başvurusu') : 'Güvenli erişim hazırlanıyor'}</h1><p className="auth-description">Üyelik başvuruları global yönetici tarafından onaylanır. Onaydan sonra hesabınıza özel kurum odası açabilirsiniz.</p>{configured?<form onSubmit={submit}>{mode==='signup'&&<><label>Ad<input autoComplete="given-name" value={firstName} onChange={e=>setFirstName(e.target.value)} required/></label><label>Soyad<input autoComplete="family-name" value={surname} onChange={e=>setSurname(e.target.value)} required/></label></>}<label>E-posta<input type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} required/></label><label>Parola<input type="password" autoComplete={mode==='signin'?'current-password':'new-password'} minLength="12" value={password} onChange={e=>setPassword(e.target.value)} required/><small>En az 12 karakter kullanın.</small></label><button className="primary auth-submit" disabled={busy}>{busy?'İşleniyor…':mode==='signin'?'Giriş yap':'Başvuruyu gönder'}<ArrowRight size={16}/></button></form>:<div className="auth-message warning" role="status">Güvenli sunucu ve üyelik veritabanı yapılandırılmadı. Üyelik başvuruları ve ortak kayıtlar henüz alınmıyor.</div>}{message&&<div className="auth-message" role="status">{message}</div>}{configured&&<button className="auth-switch" onClick={()=>{setMode(mode==='signin'?'signup':'signin');setMessage('')}}>{mode==='signin'?'Yeni üyelik başvurusu oluştur':'Zaten hesabınız var mı? Giriş yapın'}</button>}{demoAvailable&&<button className="auth-demo" onClick={onDemo}>Yerel demo modunu aç <span>Bu tarayıcıda saklanır, diğer bilgisayarlara paylaşılmaz.</span></button>}<div className="auth-security"><ShieldCheck size={16}/><span>Oda erişimi sunucuda doğrulanır. Paylaşılan veya örnek mali veri yoktur.</span></div></section></div>
 }
 
 export function MfaGate({ onReady }) {
