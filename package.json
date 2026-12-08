@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build --base=/hastaneyonetimi/",
+    "validate:inventory": "node scripts/validate-audit-inventory.mjs",
+    "build": "npm run validate:inventory && vite build --base=/hastaneyonetimi/",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

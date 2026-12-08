@@ -1,12 +1,4286 @@
 {
-  "inventoryStatus": "source-counts-verified-question-texts-not-imported",
+  "inventoryStatus": "verified-source-question-bank",
   "totalExpected": 311,
   "sources": [
-    { "id": "destek-kalite", "name": "Destek kalite.pdf", "count": 33, "imported": 0, "version": "Kaynak PDF; kapsam sayısı doğrulandı" },
-    { "id": "idari-mali-isler", "name": "İdari Mali İşler.pdf", "count": 132, "imported": 0, "version": "Kaynak PDF; kapsam sayısı doğrulandı" },
-    { "id": "saglik-bakim", "name": "Sağlık Bakım.pdf", "count": 81, "imported": 0, "version": "Kaynak PDF; kapsam sayısı doğrulandı" },
-    { "id": "excel-sds", "name": "Hastane_Gelir_Gider_Analiz_Sistemi (1).xlsm", "count": 65, "imported": 0, "version": "Kaynak Excel; kapsam sayısı doğrulandı" }
+    {
+      "id": "destek-kalite",
+      "name": "Destek kalite.pdf",
+      "count": 33,
+      "imported": 33,
+      "version": "SHA-256 81f67d93a2b882c68cec6955d0134b18ae3e9edbde80df37ae424873ac1cf543"
+    },
+    {
+      "id": "idari-mali-isler",
+      "name": "İdari Mali İşler.pdf",
+      "count": 147,
+      "imported": 147,
+      "version": "SHA-256 f5e453f03981348529486af6ae6f1f1cfdabcc74860f33105a4a389647bb5832"
+    },
+    {
+      "id": "saglik-bakim",
+      "name": "Sağlık Bakım.pdf",
+      "count": 66,
+      "imported": 66,
+      "version": "SHA-256 de2f18b2bd8c768198a9d0956f8aaf0dd60750da63aeaddc1a5938d781b5ece9"
+    },
+    {
+      "id": "excel-income",
+      "name": "Gelir Analizi · SDS.FR.15",
+      "count": 35,
+      "imported": 35,
+      "version": "Kaynak çalışma sayfası Gelir Analizi; soru satırları D sütunu"
+    },
+    {
+      "id": "excel-expense",
+      "name": "Gider Analizi · SDS.FR.16",
+      "count": 30,
+      "imported": 30,
+      "version": "Kaynak çalışma sayfası Gider Analizi; soru satırları D sütunu"
+    }
   ],
-  "criteria": [],
-  "questions": []
+  "criteria": [
+    {
+      "id": "destek-kalite-15",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "title": "Karşılama, temizlik ve bekleme alanları",
+      "page": 1,
+      "questionIds": [
+        "destek-kalite-15-1",
+        "destek-kalite-15-2",
+        "destek-kalite-15-3",
+        "destek-kalite-15-4",
+        "destek-kalite-15-5",
+        "destek-kalite-15-6",
+        "destek-kalite-15-7",
+        "destek-kalite-15-8"
+      ]
+    },
+    {
+      "id": "destek-kalite-16",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "title": "Hasta odası, mahremiyet ve destek koşulları",
+      "page": 2,
+      "questionIds": [
+        "destek-kalite-16-1",
+        "destek-kalite-16-2",
+        "destek-kalite-16-3",
+        "destek-kalite-16-4",
+        "destek-kalite-16-5",
+        "destek-kalite-16-6",
+        "destek-kalite-16-7"
+      ]
+    },
+    {
+      "id": "destek-kalite-17",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "title": "Tesis yerleşimi, düşme ve güvenlik",
+      "page": 3,
+      "questionIds": [
+        "destek-kalite-17-1",
+        "destek-kalite-17-2",
+        "destek-kalite-17-3",
+        "destek-kalite-17-4",
+        "destek-kalite-17-5",
+        "destek-kalite-17-6",
+        "destek-kalite-17-7",
+        "destek-kalite-17-8"
+      ]
+    },
+    {
+      "id": "destek-kalite-18",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "title": "Yangın, acil durum ve teknik altyapı",
+      "page": 4,
+      "questionIds": [
+        "destek-kalite-18-1",
+        "destek-kalite-18-2",
+        "destek-kalite-18-3",
+        "destek-kalite-18-4",
+        "destek-kalite-18-5",
+        "destek-kalite-18-6",
+        "destek-kalite-18-7",
+        "destek-kalite-18-8",
+        "destek-kalite-18-9",
+        "destek-kalite-18-10"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-19.1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.1",
+      "title": "Biyomedikal cihaz envanteri",
+      "page": 1,
+      "questionIds": [
+        "idari-mali-isler-19.1-1",
+        "idari-mali-isler-19.1-2",
+        "idari-mali-isler-19.1-3",
+        "idari-mali-isler-19.1-4",
+        "idari-mali-isler-19.1-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-19.2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.2",
+      "title": "Cihaz durum ve arıza takibi",
+      "page": 2,
+      "questionIds": [
+        "idari-mali-isler-19.2-1",
+        "idari-mali-isler-19.2-2",
+        "idari-mali-isler-19.2-3",
+        "idari-mali-isler-19.2-4",
+        "idari-mali-isler-19.2-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-19.3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.3",
+      "title": "Bakım ve kalibrasyon",
+      "page": 2,
+      "questionIds": [
+        "idari-mali-isler-19.3-1",
+        "idari-mali-isler-19.3-2",
+        "idari-mali-isler-19.3-3",
+        "idari-mali-isler-19.3-4",
+        "idari-mali-isler-19.3-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.1",
+      "title": "İlaç ve tıbbi sarf ihtiyaç planlaması",
+      "page": 3,
+      "questionIds": [
+        "idari-mali-isler-20.1-1",
+        "idari-mali-isler-20.1-2",
+        "idari-mali-isler-20.1-3",
+        "idari-mali-isler-20.1-4",
+        "idari-mali-isler-20.1-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.2",
+      "title": "Birim stok ve miat kontrolü",
+      "page": 4,
+      "questionIds": [
+        "idari-mali-isler-20.2-1",
+        "idari-mali-isler-20.2-2",
+        "idari-mali-isler-20.2-3",
+        "idari-mali-isler-20.2-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.3",
+      "title": "Beş günlük stok miktarı",
+      "page": 4,
+      "questionIds": [
+        "idari-mali-isler-20.3-1",
+        "idari-mali-isler-20.3-2",
+        "idari-mali-isler-20.3-3",
+        "idari-mali-isler-20.3-4",
+        "idari-mali-isler-20.3-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.4",
+      "title": "Miadı yaklaşan ürünler",
+      "page": 5,
+      "questionIds": [
+        "idari-mali-isler-20.4-1",
+        "idari-mali-isler-20.4-2",
+        "idari-mali-isler-20.4-3",
+        "idari-mali-isler-20.4-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.5",
+      "title": "Miat uyarı mekanizması",
+      "page": 6,
+      "questionIds": [
+        "idari-mali-isler-20.5-1",
+        "idari-mali-isler-20.5-2",
+        "idari-mali-isler-20.5-3",
+        "idari-mali-isler-20.5-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.6",
+      "title": "Kısmi doz bildirimi",
+      "page": 6,
+      "questionIds": [
+        "idari-mali-isler-20.6-1",
+        "idari-mali-isler-20.6-2",
+        "idari-mali-isler-20.6-3",
+        "idari-mali-isler-20.6-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.7",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.7",
+      "title": "İade oranlarının izlenmesi",
+      "page": 7,
+      "questionIds": [
+        "idari-mali-isler-20.7-1",
+        "idari-mali-isler-20.7-2",
+        "idari-mali-isler-20.7-3",
+        "idari-mali-isler-20.7-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-20.8",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.8",
+      "title": "Faturalandırılabilir ürünler",
+      "page": 8,
+      "questionIds": [
+        "idari-mali-isler-20.8-1",
+        "idari-mali-isler-20.8-2",
+        "idari-mali-isler-20.8-3",
+        "idari-mali-isler-20.8-4",
+        "idari-mali-isler-20.8-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.1",
+      "title": "Medikal depo stok doğruluğu",
+      "page": 8,
+      "questionIds": [
+        "idari-mali-isler-21.1-1",
+        "idari-mali-isler-21.1-2",
+        "idari-mali-isler-21.1-3",
+        "idari-mali-isler-21.1-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.2",
+      "title": "Minimum ve kritik stok seviyeleri",
+      "page": 9,
+      "questionIds": [
+        "idari-mali-isler-21.2-1",
+        "idari-mali-isler-21.2-2",
+        "idari-mali-isler-21.2-3",
+        "idari-mali-isler-21.2-4",
+        "idari-mali-isler-21.2-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.3",
+      "title": "MKYS tüketim bildirimleri",
+      "page": 10,
+      "questionIds": [
+        "idari-mali-isler-21.3-1",
+        "idari-mali-isler-21.3-2",
+        "idari-mali-isler-21.3-3",
+        "idari-mali-isler-21.3-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.4",
+      "title": "Tüketim ve faturalandırma",
+      "page": 10,
+      "questionIds": [
+        "idari-mali-isler-21.4-1",
+        "idari-mali-isler-21.4-2",
+        "idari-mali-isler-21.4-3",
+        "idari-mali-isler-21.4-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.5",
+      "title": "Hareketsiz ürünlerin izlenmesi",
+      "page": 11,
+      "questionIds": [
+        "idari-mali-isler-21.5-1",
+        "idari-mali-isler-21.5-2",
+        "idari-mali-isler-21.5-3",
+        "idari-mali-isler-21.5-4",
+        "idari-mali-isler-21.5-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.6",
+      "title": "Stok gün süresi",
+      "page": 12,
+      "questionIds": [
+        "idari-mali-isler-21.6-1",
+        "idari-mali-isler-21.6-2",
+        "idari-mali-isler-21.6-3",
+        "idari-mali-isler-21.6-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.7",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.7",
+      "title": "Tekil takip kayıtları",
+      "page": 13,
+      "questionIds": [
+        "idari-mali-isler-21.7-1",
+        "idari-mali-isler-21.7-2",
+        "idari-mali-isler-21.7-3",
+        "idari-mali-isler-21.7-4"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.8",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.8",
+      "title": "Kemoterapi ilaç hazırlama",
+      "page": 13,
+      "questionIds": [
+        "idari-mali-isler-21.8-1",
+        "idari-mali-isler-21.8-2",
+        "idari-mali-isler-21.8-3",
+        "idari-mali-isler-21.8-4",
+        "idari-mali-isler-21.8-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-21.9",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.9",
+      "title": "Akılcı ilaç kullanımı",
+      "page": 14,
+      "questionIds": [
+        "idari-mali-isler-21.9-1",
+        "idari-mali-isler-21.9-2",
+        "idari-mali-isler-21.9-3",
+        "idari-mali-isler-21.9-4",
+        "idari-mali-isler-21.9-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-22.1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.1",
+      "title": "Hasta kayıt süreçleri",
+      "page": 15,
+      "questionIds": [
+        "idari-mali-isler-22.1-1",
+        "idari-mali-isler-22.1-2",
+        "idari-mali-isler-22.1-3",
+        "idari-mali-isler-22.1-4",
+        "idari-mali-isler-22.1-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-22.2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.2",
+      "title": "Hizmet kayıtları ve gelir kaybı",
+      "page": 15,
+      "questionIds": [
+        "idari-mali-isler-22.2-1",
+        "idari-mali-isler-22.2-2",
+        "idari-mali-isler-22.2-3",
+        "idari-mali-isler-22.2-4",
+        "idari-mali-isler-22.2-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-22.3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.3",
+      "title": "Hasta ve ürün bazlı gelir analizi",
+      "page": 16,
+      "questionIds": [
+        "idari-mali-isler-22.3-1",
+        "idari-mali-isler-22.3-2",
+        "idari-mali-isler-22.3-3",
+        "idari-mali-isler-22.3-4",
+        "idari-mali-isler-22.3-5",
+        "idari-mali-isler-22.3-6"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-22.4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.4",
+      "title": "Branş bazlı gelir analizi",
+      "page": 17,
+      "questionIds": [
+        "idari-mali-isler-22.4-1",
+        "idari-mali-isler-22.4-2",
+        "idari-mali-isler-22.4-3",
+        "idari-mali-isler-22.4-4",
+        "idari-mali-isler-22.4-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-22.5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.5",
+      "title": "Tahsil edilemeyen alacaklar",
+      "page": 18,
+      "questionIds": [
+        "idari-mali-isler-22.5-1",
+        "idari-mali-isler-22.5-2",
+        "idari-mali-isler-22.5-3",
+        "idari-mali-isler-22.5-4",
+        "idari-mali-isler-22.5-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-22.6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.6",
+      "title": "Manuel faturalandırma",
+      "page": 18,
+      "questionIds": [
+        "idari-mali-isler-22.6-1",
+        "idari-mali-isler-22.6-2",
+        "idari-mali-isler-22.6-3",
+        "idari-mali-isler-22.6-4",
+        "idari-mali-isler-22.6-5"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-23.1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "title": "Ana gider kalemleri",
+      "page": 19,
+      "questionIds": [
+        "idari-mali-isler-23.1-1",
+        "idari-mali-isler-23.1-2",
+        "idari-mali-isler-23.1-3",
+        "idari-mali-isler-23.1-4",
+        "idari-mali-isler-23.1-5",
+        "idari-mali-isler-23.1-6",
+        "idari-mali-isler-23.1-7"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-23.2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "title": "İşletme ve tüketim giderleri",
+      "page": 20,
+      "questionIds": [
+        "idari-mali-isler-23.2-1",
+        "idari-mali-isler-23.2-2",
+        "idari-mali-isler-23.2-3",
+        "idari-mali-isler-23.2-4",
+        "idari-mali-isler-23.2-5",
+        "idari-mali-isler-23.2-6",
+        "idari-mali-isler-23.2-7"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-23.3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.3",
+      "title": "Nöbet ve fazla mesai giderleri",
+      "page": 21,
+      "questionIds": [
+        "idari-mali-isler-23.3-1",
+        "idari-mali-isler-23.3-2",
+        "idari-mali-isler-23.3-3",
+        "idari-mali-isler-23.3-4",
+        "idari-mali-isler-23.3-5",
+        "idari-mali-isler-23.3-6"
+      ]
+    },
+    {
+      "id": "idari-mali-isler-23.4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.4",
+      "title": "Birim maliyet göstergeleri",
+      "page": 22,
+      "questionIds": [
+        "idari-mali-isler-23.4-1",
+        "idari-mali-isler-23.4-2",
+        "idari-mali-isler-23.4-3",
+        "idari-mali-isler-23.4-4",
+        "idari-mali-isler-23.4-5",
+        "idari-mali-isler-23.4-6"
+      ]
+    },
+    {
+      "id": "saglik-bakim-4.1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "4.1",
+      "title": "Acil servis hemşirelik personeli planlaması",
+      "page": 1,
+      "questionIds": [
+        "saglik-bakim-4.1-1",
+        "saglik-bakim-4.1-2",
+        "saglik-bakim-4.1-3",
+        "saglik-bakim-4.1-4",
+        "saglik-bakim-4.1-5"
+      ]
+    },
+    {
+      "id": "saglik-bakim-8.1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "title": "Ebe polikliniği",
+      "page": 2,
+      "questionIds": [
+        "saglik-bakim-8.1-1",
+        "saglik-bakim-8.1-2",
+        "saglik-bakim-8.1-3",
+        "saglik-bakim-8.1-4",
+        "saglik-bakim-8.1-5",
+        "saglik-bakim-8.1-6",
+        "saglik-bakim-8.1-7",
+        "saglik-bakim-8.1-8"
+      ]
+    },
+    {
+      "id": "saglik-bakim-8.2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.2",
+      "title": "Gebe okulu",
+      "page": 3,
+      "questionIds": [
+        "saglik-bakim-8.2-1",
+        "saglik-bakim-8.2-2",
+        "saglik-bakim-8.2-3",
+        "saglik-bakim-8.2-4",
+        "saglik-bakim-8.2-5",
+        "saglik-bakim-8.2-6"
+      ]
+    },
+    {
+      "id": "saglik-bakim-8.5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.5",
+      "title": "Ebelerin eşlik ettiği normal doğumlar",
+      "page": 3,
+      "questionIds": [
+        "saglik-bakim-8.5-1",
+        "saglik-bakim-8.5-2",
+        "saglik-bakim-8.5-3"
+      ]
+    },
+    {
+      "id": "saglik-bakim-9.1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.1",
+      "title": "Yoğun bakım hasta yakını bilgilendirmesi",
+      "page": 4,
+      "questionIds": [
+        "saglik-bakim-9.1-1",
+        "saglik-bakim-9.1-2"
+      ]
+    },
+    {
+      "id": "saglik-bakim-9.2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.2",
+      "title": "Bilgilendirme süreci",
+      "page": 4,
+      "questionIds": [
+        "saglik-bakim-9.2-1",
+        "saglik-bakim-9.2-2",
+        "saglik-bakim-9.2-3",
+        "saglik-bakim-9.2-4"
+      ]
+    },
+    {
+      "id": "saglik-bakim-9.3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.3",
+      "title": "Günlük bilgilendirme",
+      "page": 5,
+      "questionIds": [
+        "saglik-bakim-9.3-1",
+        "saglik-bakim-9.3-2"
+      ]
+    },
+    {
+      "id": "saglik-bakim-9.4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.4",
+      "title": "Yoğun bakım ziyaret kuralları",
+      "page": 5,
+      "questionIds": [
+        "saglik-bakim-9.4-1",
+        "saglik-bakim-9.4-2"
+      ]
+    },
+    {
+      "id": "saglik-bakim-9.5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.5",
+      "title": "Ziyaret kayıtları",
+      "page": 6,
+      "questionIds": [
+        "saglik-bakim-9.5-1",
+        "saglik-bakim-9.5-2",
+        "saglik-bakim-9.5-3"
+      ]
+    },
+    {
+      "id": "saglik-bakim-10.5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.5",
+      "title": "Basınç yaralanmalarının izlenmesi",
+      "page": 6,
+      "questionIds": [
+        "saglik-bakim-10.5-1",
+        "saglik-bakim-10.5-2",
+        "saglik-bakim-10.5-3",
+        "saglik-bakim-10.5-4",
+        "saglik-bakim-10.5-5"
+      ]
+    },
+    {
+      "id": "saglik-bakim-10.6",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.6",
+      "title": "Enfeksiyon önleme uygulamaları",
+      "page": 7,
+      "questionIds": [
+        "saglik-bakim-10.6-1",
+        "saglik-bakim-10.6-2",
+        "saglik-bakim-10.6-3",
+        "saglik-bakim-10.6-4"
+      ]
+    },
+    {
+      "id": "saglik-bakim-16.5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.5",
+      "title": "Hasta öğünleri ve hijyen",
+      "page": 8,
+      "questionIds": [
+        "saglik-bakim-16.5-1",
+        "saglik-bakim-16.5-2"
+      ]
+    },
+    {
+      "id": "saglik-bakim-16.6",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.6",
+      "title": "Aydınlatma ve havalandırma",
+      "page": 8,
+      "questionIds": [
+        "saglik-bakim-16.6-1",
+        "saglik-bakim-16.6-2"
+      ]
+    },
+    {
+      "id": "saglik-bakim-16.7",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.7",
+      "title": "Hasta transfer güvenliği",
+      "page": 9,
+      "questionIds": [
+        "saglik-bakim-16.7-1",
+        "saglik-bakim-16.7-2",
+        "saglik-bakim-16.7-3",
+        "saglik-bakim-16.7-4"
+      ]
+    },
+    {
+      "id": "saglik-bakim-20.4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.4",
+      "title": "Klinik ilaç ve sarf miat kontrolü",
+      "page": 9,
+      "questionIds": [
+        "saglik-bakim-20.4-1",
+        "saglik-bakim-20.4-2",
+        "saglik-bakim-20.4-3"
+      ]
+    },
+    {
+      "id": "saglik-bakim-20.5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.5",
+      "title": "Klinik miat uyarıları",
+      "page": 10,
+      "questionIds": [
+        "saglik-bakim-20.5-1",
+        "saglik-bakim-20.5-2"
+      ]
+    },
+    {
+      "id": "saglik-bakim-20.6",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.6",
+      "title": "Klinikte kısmi doz uygulaması",
+      "page": 11,
+      "questionIds": [
+        "saglik-bakim-20.6-1",
+        "saglik-bakim-20.6-2",
+        "saglik-bakim-20.6-3"
+      ]
+    },
+    {
+      "id": "saglik-bakim-20.7",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.7",
+      "title": "Klinik ürün iadeleri",
+      "page": 11,
+      "questionIds": [
+        "saglik-bakim-20.7-1",
+        "saglik-bakim-20.7-2",
+        "saglik-bakim-20.7-3"
+      ]
+    },
+    {
+      "id": "saglik-bakim-20.8",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.8",
+      "title": "Hasta bazlı malzeme kullanımı",
+      "page": 12,
+      "questionIds": [
+        "saglik-bakim-20.8-1",
+        "saglik-bakim-20.8-2",
+        "saglik-bakim-20.8-3"
+      ]
+    },
+    {
+      "id": "excel-income-22.1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.1",
+      "title": "SDS.FR.15 ölçüt 22.1",
+      "sheet": "Gelir Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-income-22.1-1",
+        "excel-income-22.1-2",
+        "excel-income-22.1-3",
+        "excel-income-22.1-4",
+        "excel-income-22.1-5"
+      ]
+    },
+    {
+      "id": "excel-income-22.2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.2",
+      "title": "SDS.FR.15 ölçüt 22.2",
+      "sheet": "Gelir Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-income-22.2-1",
+        "excel-income-22.2-2",
+        "excel-income-22.2-3",
+        "excel-income-22.2-4",
+        "excel-income-22.2-5",
+        "excel-income-22.2-6"
+      ]
+    },
+    {
+      "id": "excel-income-22.3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "title": "SDS.FR.15 ölçüt 22.3",
+      "sheet": "Gelir Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-income-22.3-1",
+        "excel-income-22.3-2",
+        "excel-income-22.3-3",
+        "excel-income-22.3-4",
+        "excel-income-22.3-5",
+        "excel-income-22.3-6",
+        "excel-income-22.3-7"
+      ]
+    },
+    {
+      "id": "excel-income-22.4",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.4",
+      "title": "SDS.FR.15 ölçüt 22.4",
+      "sheet": "Gelir Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-income-22.4-1",
+        "excel-income-22.4-2",
+        "excel-income-22.4-3",
+        "excel-income-22.4-4"
+      ]
+    },
+    {
+      "id": "excel-income-22.5",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.5",
+      "title": "SDS.FR.15 ölçüt 22.5",
+      "sheet": "Gelir Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-income-22.5-1",
+        "excel-income-22.5-2",
+        "excel-income-22.5-3",
+        "excel-income-22.5-4",
+        "excel-income-22.5-5"
+      ]
+    },
+    {
+      "id": "excel-income-22.6",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.6",
+      "title": "SDS.FR.15 ölçüt 22.6",
+      "sheet": "Gelir Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-income-22.6-1",
+        "excel-income-22.6-2",
+        "excel-income-22.6-3",
+        "excel-income-22.6-4",
+        "excel-income-22.6-5"
+      ]
+    },
+    {
+      "id": "excel-income-22.7",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.7",
+      "title": "SDS.FR.15 ölçüt 22.7",
+      "sheet": "Gelir Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-income-22.7-1",
+        "excel-income-22.7-2",
+        "excel-income-22.7-3"
+      ]
+    },
+    {
+      "id": "excel-expense-23.1",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "title": "SDS.FR.16 ölçüt 23.1",
+      "sheet": "Gider Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-expense-23.1-1",
+        "excel-expense-23.1-2",
+        "excel-expense-23.1-3",
+        "excel-expense-23.1-4",
+        "excel-expense-23.1-5",
+        "excel-expense-23.1-6",
+        "excel-expense-23.1-7"
+      ]
+    },
+    {
+      "id": "excel-expense-23.2",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "title": "SDS.FR.16 ölçüt 23.2",
+      "sheet": "Gider Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-expense-23.2-1",
+        "excel-expense-23.2-2",
+        "excel-expense-23.2-3",
+        "excel-expense-23.2-4",
+        "excel-expense-23.2-5",
+        "excel-expense-23.2-6",
+        "excel-expense-23.2-7",
+        "excel-expense-23.2-8",
+        "excel-expense-23.2-9"
+      ]
+    },
+    {
+      "id": "excel-expense-23.3",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.3",
+      "title": "SDS.FR.16 ölçüt 23.3",
+      "sheet": "Gider Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-expense-23.3-1",
+        "excel-expense-23.3-2",
+        "excel-expense-23.3-3",
+        "excel-expense-23.3-4"
+      ]
+    },
+    {
+      "id": "excel-expense-23.4",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "title": "SDS.FR.16 ölçüt 23.4",
+      "sheet": "Gider Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-expense-23.4-1",
+        "excel-expense-23.4-2",
+        "excel-expense-23.4-3",
+        "excel-expense-23.4-4",
+        "excel-expense-23.4-5",
+        "excel-expense-23.4-6",
+        "excel-expense-23.4-7"
+      ]
+    },
+    {
+      "id": "excel-expense-23.5",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.5",
+      "title": "SDS.FR.16 ölçüt 23.5",
+      "sheet": "Gider Analizi",
+      "page": 1,
+      "questionIds": [
+        "excel-expense-23.5-1",
+        "excel-expense-23.5-2",
+        "excel-expense-23.5-3"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "destek-kalite-15-1",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 1,
+      "text": "Web sitesi güncel mi?"
+    },
+    {
+      "id": "destek-kalite-15-2",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 2,
+      "text": "Karşılama, danışma ve yönlendirme hizmetleri sunuluyor mu?"
+    },
+    {
+      "id": "destek-kalite-15-3",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 3,
+      "text": "Bu birimde görev alacak personel hasta memnuniyeti, hasta hak ve sorumlulukları ile iletişim becerileri konularında eğitim almış mı?"
+    },
+    {
+      "id": "destek-kalite-15-4",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 4,
+      "text": "Kişisel temizlik alanlarının düzenli temizliği sağlanıyor mu?"
+    },
+    {
+      "id": "destek-kalite-15-5",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 5,
+      "text": "Sıvı veya köpük sabun, kâğıt havlu, tuvalet kâğıdı ve pedallı çöp kutusu bulunuyor mu? (Alaturka tuvaletlerin bulunduğu alan hariç.)"
+    },
+    {
+      "id": "destek-kalite-15-6",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 6,
+      "text": "Temizlik işlemleri düzenli kontrol ediliyor mu; sorumlular, sorumlulukları, kontrol yöntemi ve aralıkları belirlenmiş mi?"
+    },
+    {
+      "id": "destek-kalite-15-7",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 7,
+      "text": "Bekleme alanlarında hasta potansiyeline uygun nitelik ve sayıda oturma alanı bulunuyor mu?(havalandırma)"
+    },
+    {
+      "id": "destek-kalite-15-8",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "15",
+      "criterionId": "destek-kalite-15",
+      "page": 1,
+      "order": 8,
+      "text": "Hastaların kullanımına açık tüm banyo ve tuvaletlerde, poliklinik alanları dâhil, acil çağrı sistemi bulunuyor mu?"
+    },
+    {
+      "id": "destek-kalite-16-1",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "criterionId": "destek-kalite-16",
+      "page": 2,
+      "order": 1,
+      "text": "Hasta yatakları, yetişkin ve çocuk hastalar için uygun ebatlarda ve hasta güvenliğini sağlayacak nitelikte mi? (Çocuk Sağlığı ve Hastalıkları servisleri ile çocuk hasta kabulünün yoğun olduğu servislerde.)"
+    },
+    {
+      "id": "destek-kalite-16-2",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "criterionId": "destek-kalite-16",
+      "page": 2,
+      "order": 2,
+      "text": "Sağlık tesisinde mahremiyet her alanda sağlanıyor mu?"
+    },
+    {
+      "id": "destek-kalite-16-3",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "criterionId": "destek-kalite-16",
+      "page": 2,
+      "order": 3,
+      "text": "Haşere, hırsızlık ve su baskınlarına karşı önlemler alınmış mı?"
+    },
+    {
+      "id": "destek-kalite-16-4",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "criterionId": "destek-kalite-16",
+      "page": 2,
+      "order": 4,
+      "text": "Mutfak kokularının hastane hizmet alanlarına karışmasını önleyecek düzenleme yapılmış mı?"
+    },
+    {
+      "id": "destek-kalite-16-5",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "criterionId": "destek-kalite-16",
+      "page": 2,
+      "order": 5,
+      "text": "Gıdalar uygun servis ısısında, kapalı sunum ve hijyen kurallarına uygun şekilde dağıtılıyor mu?"
+    },
+    {
+      "id": "destek-kalite-16-6",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "criterionId": "destek-kalite-16",
+      "page": 2,
+      "order": 6,
+      "text": "Hasta odalarında uygun havalandırma ve aydınlatma koşulları sağlanıyor mu?"
+    },
+    {
+      "id": "destek-kalite-16-7",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "16",
+      "criterionId": "destek-kalite-16",
+      "page": 2,
+      "order": 7,
+      "text": "Tekerlekli sandalye ve sedye kullanımında hasta güvenliğini sağlayacak önlemler alınmış mı?"
+    },
+    {
+      "id": "destek-kalite-17-1",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 1,
+      "text": "ilişkiler hizmet noktalarının fiziki düzenine ilişkin gözlem; kamera yerleşim planı, çalışma ve bakım kayıtları ile görüntü kayıt sürekliliğine ilişkin kontroller; tesis güvenliği toplantı tutanakları ve iyileştirme kayıtları. Görüşülecek kişiler: Destek hizmetleri müdürü; iş sağlığı ve güvenliği/tesis güvenliği sorumluları; teknik hizmetler sorumlusu; güvenlik birimi sorumlusu; kayıt ve halkla ilişkiler birim sorumluları; ilgili komite üyeleri. Ziyaret edilecek alanlar: Hastane ana girişi; tüm kat girişleri ve koridorlar; acil çıkışlar ve kaçış yolları; kayıt, vezne ve halkla ilişkiler noktaları; ortak kullanım alanları; güvenlik açısından izlenmesi gereken kritik birimler. Doğrulama / örneklem: Ana girişteki genel yerleşim planı ile farklı katlardaki krokiler yerinde kontrol edilerek güncellik, okunabilirlik ve fiziki yerleşimle uyum doğrulanır. Girişler, koridorlar, merdivenler, rampalar, asansör önleri, bekleme alanları ve tuvaletlerde düşme riskleri gözlemlenir; seçilen düşme olaylarının kayıtları ve iyileştirme sonuçları incelenir. Vezneler dışındaki hizmet noktalarında fiziksel bariyer bulunup bulunmadığı kontrol edilir. Ortak alanlar ve kritik birimlerde kamera kapsaması, görüntü kalitesi, çalışırlık ve kayıt sürekliliği örneklem yoluyla doğrulanır. Toplantı kayıtları incelenir. Uygunsuzluk / bulgu: E/H/UD değerlendirmesi kontrol tablosunda işaretlenir; uygunsuzluk varsa somut kanıt, sorumlu, termin ve tekrar kontrol bilgisi takip kaydına yazılır. Hastane ana girişinde güncel genel yerleşim planı bulunuyor mu?"
+    },
+    {
+      "id": "destek-kalite-17-2",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 2,
+      "text": "Kat girişlerinde ana hizmet birimlerini, acil çıkışları, kaçış yollarını, yangın dolaplarını ve taşınabilir yangın söndürme cihazlarını gösteren güncel ve okunabilir kat krokileri bulunuyor mu?"
+    },
+    {
+      "id": "destek-kalite-17-3",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 3,
+      "text": "Fiziki ortamdan kaynaklanabilecek düşme riskleri belirleniyor mu?"
+    },
+    {
+      "id": "destek-kalite-17-4",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 4,
+      "text": "Belirlenen düşme risklerine yönelik gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "destek-kalite-17-5",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 5,
+      "text": "Meydana gelen fiziki ortam kaynaklı düşme olayları izleniyor ve iyileştirici faaliyetler gerçekleştiriliyor mu?"
+    },
+    {
+      "id": "destek-kalite-17-6",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 6,
+      "text": "Vezneler dışında kayıt, halkla ilişkiler ve benzeri hizmet noktalarında hasta ile çalışan arasında fiziksel bariyer bulunmuyor mu?",
+      "polarity": "reverse",
+      "meaning": "Ters ifade; kaynaktaki olumsuz cümle korunur."
+    },
+    {
+      "id": "destek-kalite-17-7",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 7,
+      "text": "Ortak kullanım alanları ve kritik birimlerde güvenlik kameraları ile izlenebilirlik sağlanıyor mu?"
+    },
+    {
+      "id": "destek-kalite-17-8",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "17",
+      "criterionId": "destek-kalite-17",
+      "page": 3,
+      "order": 8,
+      "text": "Kamera sistemleri çalışır durumda mı ve görüntü kayıtlarının sürekliliği sağlanıyor mu?"
+    },
+    {
+      "id": "destek-kalite-18-1",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 1,
+      "text": "Acil çıkış kapıları engelsiz, erişilebilir ve kullanıma hazır durumda mı?"
+    },
+    {
+      "id": "destek-kalite-18-2",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 2,
+      "text": "Kaçış yolları engelsiz, erişilebilir ve kullanıma hazır durumda mı?"
+    },
+    {
+      "id": "destek-kalite-18-3",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 3,
+      "text": "Yangın algılama, uyarı ve söndürme sistemleri çalışır durumda mı?"
+    },
+    {
+      "id": "destek-kalite-18-4",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 4,
+      "text": "Yangın dolapları ve taşınabilir yangın söndürme cihazları erişilebilir ve kullanıma hazır mı?"
+    },
+    {
+      "id": "destek-kalite-18-5",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 5,
+      "text": "Yangın sistemleri, yangın dolapları ve taşınabilir yangın söndürme cihazlarının bakım ve periyodik kontrolleri düzenli olarak yapılıyor ve izleniyor mu?"
+    },
+    {
+      "id": "destek-kalite-18-6",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 6,
+      "text": "Çatılar, yangın ve acil durum risklerine karşı belirli periyotlarla denetleniyor mu?"
+    },
+    {
+      "id": "destek-kalite-18-7",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 7,
+      "text": "Jeneratör, asansör ve kesintisiz güç kaynakları (UPS) çalışır durumda mı?"
+    },
+    {
+      "id": "destek-kalite-18-8",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 8,
+      "text": "Jeneratör, asansör ve UPS’lerin bakım, test ve periyodik kontrolleri düzenli olarak yapılıyor mu?"
+    },
+    {
+      "id": "destek-kalite-18-9",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 9,
+      "text": "Su ve medikal gaz sistemleri güvenli ve kesintisiz hizmet sunumunu destekleyecek şekilde çalışır durumda mı?"
+    },
+    {
+      "id": "destek-kalite-18-10",
+      "sourceId": "destek-kalite",
+      "sourceName": "Destek kalite.pdf",
+      "code": "18",
+      "criterionId": "destek-kalite-18",
+      "page": 4,
+      "order": 10,
+      "text": "Su ve medikal gaz sistemlerinin bakım ve kontrolleri yapılıyor, olası kesintilere yönelik gerekli tedbirler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.1-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.1",
+      "criterionId": "idari-mali-isler-19.1",
+      "page": 1,
+      "order": 1,
+      "text": "Sağlık tesisinde bulunan biyomedikal dayanıklı taşınırların tamamı HBYS’ye kayıtlı mı?"
+    },
+    {
+      "id": "idari-mali-isler-19.1-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.1",
+      "criterionId": "idari-mali-isler-19.1",
+      "page": 1,
+      "order": 2,
+      "text": "HBYS’de kayıtlı cihaz bilgileri ile fiilî envanter durumu uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.1-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.1",
+      "criterionId": "idari-mali-isler-19.1",
+      "page": 1,
+      "order": 3,
+      "text": "Cihazların adı, bulunduğu konum, kullanım durumu ve sorumlu personel bilgileri sistemde tanımlı mı?"
+    },
+    {
+      "id": "idari-mali-isler-19.1-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.1",
+      "criterionId": "idari-mali-isler-19.1",
+      "page": 1,
+      "order": 4,
+      "text": "Hizmet alımı kapsamında kullanılan biyomedikal cihazlar da sisteme dâhil edilerek izlenebiliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.1-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.1",
+      "criterionId": "idari-mali-isler-19.1",
+      "page": 1,
+      "order": 5,
+      "text": "Biyomedikal dayanıklı taşınırların zimmet durumları takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.2-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.2",
+      "criterionId": "idari-mali-isler-19.2",
+      "page": 2,
+      "order": 1,
+      "text": "Biyomedikal dayanıklı taşınırların aktif, pasif ve arızalı olma durumları HBYS üzerinden takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.2-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.2",
+      "criterionId": "idari-mali-isler-19.2",
+      "page": 2,
+      "order": 2,
+      "text": "Cihazların aktif, pasif ve arızalı olma süreleri sistem üzerinden izlenebiliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.2-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.2",
+      "criterionId": "idari-mali-isler-19.2",
+      "page": 2,
+      "order": 3,
+      "text": "Hizmet alımı kapsamında kullanılan cihazların durum ve arıza kayıtları takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.2-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.2",
+      "criterionId": "idari-mali-isler-19.2",
+      "page": 2,
+      "order": 4,
+      "text": "Arızalı cihazlara ilişkin bildirim, onarım, test ve yeniden kullanıma alma aşamaları kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.2-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.2",
+      "criterionId": "idari-mali-isler-19.2",
+      "page": 2,
+      "order": 5,
+      "text": "Cihazların arızalı kalma süreleri ve arıza tekrarları analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.3-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.3",
+      "criterionId": "idari-mali-isler-19.3",
+      "page": 2,
+      "order": 1,
+      "text": "Hastanedeki cihazların periyodik bakım, kalibrasyon ve kontrol planları oluşturulmuş mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.3-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.3",
+      "criterionId": "idari-mali-isler-19.3",
+      "page": 2,
+      "order": 2,
+      "text": "Bakım, kalibrasyon ve kontroller belirlenen plan ve sürelerde gerçekleştiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.3-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.3",
+      "criterionId": "idari-mali-isler-19.3",
+      "page": 2,
+      "order": 3,
+      "text": "Yapılan bakım ve kalibrasyon işlemleri kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.3-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.3",
+      "criterionId": "idari-mali-isler-19.3",
+      "page": 2,
+      "order": 4,
+      "text": "Hizmet alımı kapsamındaki cihazların bakım ve kalibrasyon süreçleri takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-19.3-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "19.3",
+      "criterionId": "idari-mali-isler-19.3",
+      "page": 2,
+      "order": 5,
+      "text": "Bakım ve kalibrasyon işlemlerinin yetkili kişilerce gerçekleştirildiği ve belgelendirildiği doğrulanabiliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.1-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.1",
+      "criterionId": "idari-mali-isler-20.1",
+      "page": 3,
+      "order": 1,
+      "text": "Sağlık tesisinde ilaç ve tıbbi sarf malzeme ihtiyaçlarının belirlenmesi amacıyla ihtiyaç tespit komisyonu kurulmuş mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.1-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.1",
+      "criterionId": "idari-mali-isler-20.1",
+      "page": 3,
+      "order": 2,
+      "text": "Komisyon yılda en az bir kez toplanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.1-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.1",
+      "criterionId": "idari-mali-isler-20.1",
+      "page": 3,
+      "order": 3,
+      "text": "Komisyon toplantılarında klinik ihtiyaçlar, tüketim verileri ve stok durumları değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.1-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.1",
+      "criterionId": "idari-mali-isler-20.1",
+      "page": 3,
+      "order": 4,
+      "text": "Komisyon kararları yazılı olarak kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.1-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.1",
+      "criterionId": "idari-mali-isler-20.1",
+      "page": 3,
+      "order": 5,
+      "text": "Alınan kararların tedarik ve stok planlamasına yansıması takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.2-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.2",
+      "criterionId": "idari-mali-isler-20.2",
+      "page": 4,
+      "order": 1,
+      "text": "yapılmalıdır. Servis, klinik ve ara depolarda bulunan ilaç ve tıbbi sarf malzemelerin fiilî stok miktarları HBYS kayıtları ile karşılaştırılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.2-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.2",
+      "criterionId": "idari-mali-isler-20.2",
+      "page": 4,
+      "order": 2,
+      "text": "İlaç ve tıbbi sarf malzemelerin miat bilgileri fiilî durum ile HBYS kayıtları üzerinden kontrol ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.2-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.2",
+      "criterionId": "idari-mali-isler-20.2",
+      "page": 4,
+      "order": 3,
+      "text": "Stok sayımları belirli aralıklarla yapılıyor ve kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.2-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.2",
+      "criterionId": "idari-mali-isler-20.2",
+      "page": 4,
+      "order": 4,
+      "text": "Fiilî stok ile sistem kayıtları arasında tespit edilen farklılıklar için düzeltici işlem yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.3-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.3",
+      "criterionId": "idari-mali-isler-20.3",
+      "page": 4,
+      "order": 1,
+      "text": "Grubu Hastaneler Muaf) Özellikli birim ve kliniklerde ilaç ve tıbbi sarf malzeme stok miktarları 5 günlük tüketim miktarı esas alınarak takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.3-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.3",
+      "criterionId": "idari-mali-isler-20.3",
+      "page": 4,
+      "order": 2,
+      "text": "İlaçlarda 5 günlük tüketim miktarı jenerik bazında hesaplanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.3-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.3",
+      "criterionId": "idari-mali-isler-20.3",
+      "page": 4,
+      "order": 3,
+      "text": "Tıbbi sarf malzemelerde 5 günlük tüketim miktarı rehberde belirtilen hesaplama esaslarına göre belirleniyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.3-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.3",
+      "criterionId": "idari-mali-isler-20.3",
+      "page": 5,
+      "order": 4,
+      "text": "Beş günlük tüketim miktarını aşan stoklar tespit edilerek gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.3-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.3",
+      "criterionId": "idari-mali-isler-20.3",
+      "page": 5,
+      "order": 5,
+      "text": "İlk defa kullanılacak veya zorunlu olarak belirli miktarda bulundurulması gereken ürünlere ilişkin istisnalar tanımlanmış mı?"
+    },
+    {
+      "id": "idari-mali-isler-20.4-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.4",
+      "criterionId": "idari-mali-isler-20.4",
+      "page": 5,
+      "order": 1,
+      "text": "Miadı yaklaşan ilaç ve tıbbi sarf malzemeler HBYS üzerinden takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.4-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.4",
+      "criterionId": "idari-mali-isler-20.4",
+      "page": 5,
+      "order": 2,
+      "text": "Miadı yaklaşan ürünlere ilişkin rapor alınabiliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.4-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.4",
+      "criterionId": "idari-mali-isler-20.4",
+      "page": 5,
+      "order": 3,
+      "text": "Miadı yaklaşan ürünlerin öncelikli kullanımı veya başka sağlık tesislerine devri değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.4-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.4",
+      "criterionId": "idari-mali-isler-20.4",
+      "page": 5,
+      "order": 4,
+      "text": "Miat kaynaklı kayıplar analiz edilerek gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.5-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.5",
+      "criterionId": "idari-mali-isler-20.5",
+      "page": 6,
+      "order": 1,
+      "text": "Kullanım süresi altı ay kalan ilaç ve tıbbi sarf malzemeler için HBYS’de uyarı mekanizması tanımlanmış mı?"
+    },
+    {
+      "id": "idari-mali-isler-20.5-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.5",
+      "criterionId": "idari-mali-isler-20.5",
+      "page": 6,
+      "order": 2,
+      "text": "HBYS uyarıları ilgili ürünler için zamanında oluşturuluyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.5-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.5",
+      "criterionId": "idari-mali-isler-20.5",
+      "page": 6,
+      "order": 3,
+      "text": "Uyarı sistemi aktif olarak çalışıyor ve düzenli kontrol ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.5-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.5",
+      "criterionId": "idari-mali-isler-20.5",
+      "page": 6,
+      "order": 4,
+      "text": "Uyarı verilen ürünler için öncelikli tüketim veya devir işlemleri gerçekleştiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.6-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.6",
+      "criterionId": "idari-mali-isler-20.6",
+      "page": 7,
+      "order": 1,
+      "text": "kemoterapi üniteleri) kısmi doz bildiriminin uygunluğu kontrol edilmelidir. (Miligram/mililitre/adet uyumu) (E Grubu Hastaneler Muaf) Belirlenen birim ve kliniklerde kısmi doz bildirimleri yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.6-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.6",
+      "criterionId": "idari-mali-isler-20.6",
+      "page": 7,
+      "order": 2,
+      "text": "İlaç istemi, hazırlama ve uygulama kayıtlarında miligram/mililitre/adet uyumu sağlanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.6-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.6",
+      "criterionId": "idari-mali-isler-20.6",
+      "page": 7,
+      "order": 3,
+      "text": "Kullanılan ve kalan ilaç miktarları sistem üzerinden doğru şekilde bildiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.6-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.6",
+      "criterionId": "idari-mali-isler-20.6",
+      "page": 7,
+      "order": 4,
+      "text": "Kısmi doz uygulamalarında imha edilen doz tutarları doğru hesaplanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.7-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.7",
+      "criterionId": "idari-mali-isler-20.7",
+      "page": 7,
+      "order": 1,
+      "text": "Tüm kliniklerde ilaç ve tıbbi sarf malzeme iade oranları takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.7-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.7",
+      "criterionId": "idari-mali-isler-20.7",
+      "page": 7,
+      "order": 2,
+      "text": "İade oranları klinik ve ürün bazında analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.7-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.7",
+      "criterionId": "idari-mali-isler-20.7",
+      "page": 7,
+      "order": 3,
+      "text": "Yüksek iade oranına sahip ürün ve klinikler belirleniyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.7-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.7",
+      "criterionId": "idari-mali-isler-20.7",
+      "page": 7,
+      "order": 4,
+      "text": "İade nedenleri değerlendirilerek gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.8-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.8",
+      "criterionId": "idari-mali-isler-20.8",
+      "page": 8,
+      "order": 1,
+      "text": "faturalandırma yapılması konusu kontrol edilmelidir. (E Grubu Hastaneler Muaf) Faturalandırılabilir ilaç ve tıbbi sarf malzemeler hasta üzerine zamanında düşülüyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.8-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.8",
+      "criterionId": "idari-mali-isler-20.8",
+      "page": 8,
+      "order": 2,
+      "text": "Hastaya kullanılan ürünler ile HBYS’de hasta üzerine düşülen ürünler uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.8-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.8",
+      "criterionId": "idari-mali-isler-20.8",
+      "page": 8,
+      "order": 3,
+      "text": "Kullanılmayan ürünlerin hasta üzerine faturalandırılmasının önüne geçiliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.8-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.8",
+      "criterionId": "idari-mali-isler-20.8",
+      "page": 8,
+      "order": 4,
+      "text": "Kullanılan ürün miktarı ile faturalandırılan ürün miktarı karşılaştırılarak kontrol ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-20.8-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "20.8",
+      "criterionId": "idari-mali-isler-20.8",
+      "page": 8,
+      "order": 5,
+      "text": "Tespit edilen uyumsuzluklar için geriye dönük kontrol ve düzeltme yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.1-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.1",
+      "criterionId": "idari-mali-isler-21.1",
+      "page": 9,
+      "order": 1,
+      "text": "uyumlu olmalıdır. Medikal depoda bulunan ilaç ve tıbbi sarf malzemelerin fiilî stok miktarları HBYS ve MKYS kayıtlarıyla uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.1-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.1",
+      "criterionId": "idari-mali-isler-21.1",
+      "page": 9,
+      "order": 2,
+      "text": "Ürünlerin fiilî miat bilgileri HBYS ve MKYS kayıtlarıyla uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.1-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.1",
+      "criterionId": "idari-mali-isler-21.1",
+      "page": 9,
+      "order": 3,
+      "text": "Eczacı tarafından periyodik stok sayımları yapılıyor ve kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.1-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.1",
+      "criterionId": "idari-mali-isler-21.1",
+      "page": 9,
+      "order": 4,
+      "text": "Stok farklılıkları tespit edildiğinde düzeltici işlemler gerçekleştiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.2-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.2",
+      "criterionId": "idari-mali-isler-21.2",
+      "page": 9,
+      "order": 1,
+      "text": "Medikal depoda bulunan ilaç ve tıbbi sarf malzemeler için minimum ve kritik stok seviyeleri tanımlanmış mı?"
+    },
+    {
+      "id": "idari-mali-isler-21.2-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.2",
+      "criterionId": "idari-mali-isler-21.2",
+      "page": 9,
+      "order": 2,
+      "text": "Stok miktarı minimum veya kritik seviyeye düştüğünde HBYS otomatik uyarı veriyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.2-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.2",
+      "criterionId": "idari-mali-isler-21.2",
+      "page": 9,
+      "order": 3,
+      "text": "İlaçlara ilişkin stok seviyesi hesaplamaları ve uyarılar jenerik kodu bazında yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.2-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.2",
+      "criterionId": "idari-mali-isler-21.2",
+      "page": 9,
+      "order": 4,
+      "text": "HBYS uyarı sisteminin çalışırlığı düzenli olarak test ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.2-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.2",
+      "criterionId": "idari-mali-isler-21.2",
+      "page": 9,
+      "order": 5,
+      "text": "Uyarılar doğrultusunda erken sipariş ve temin süreçleri planlanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.3-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.3",
+      "criterionId": "idari-mali-isler-21.3",
+      "page": 10,
+      "order": 1,
+      "text": "Medikal depoda bulunan ilaç ve tıbbi sarf malzemelerin tüketim bildirimleri MKYS üzerinden yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.3-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.3",
+      "criterionId": "idari-mali-isler-21.3",
+      "page": 10,
+      "order": 2,
+      "text": "MKYS tüketim bildirimleri fiilî tüketim kayıtlarıyla uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.3-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.3",
+      "criterionId": "idari-mali-isler-21.3",
+      "page": 10,
+      "order": 3,
+      "text": "Tüketim bildirimleri zamanında ve eksiksiz gerçekleştiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.3-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.3",
+      "criterionId": "idari-mali-isler-21.3",
+      "page": 10,
+      "order": 4,
+      "text": "Tespit edilen bildirim farklılıkları için gerekli düzeltmeler yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.4-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.4",
+      "criterionId": "idari-mali-isler-21.4",
+      "page": 11,
+      "order": 1,
+      "text": "edilmelidir. (E Grubu Hastaneler Muaf) Medikal depodan çıkan ilaç ve tıbbi sarf malzemelerin tüketim miktarları faturalandırma kayıtlarıyla uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.4-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.4",
+      "criterionId": "idari-mali-isler-21.4",
+      "page": 11,
+      "order": 2,
+      "text": "Kullanılan ilaç ve tıbbi sarf malzemelerin faturalandırma süreçlerine doğru ve eksiksiz yansıması sağlanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.4-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.4",
+      "criterionId": "idari-mali-isler-21.4",
+      "page": 11,
+      "order": 3,
+      "text": "Kullanılan malzeme ile faturalandırılan malzeme arasında tutarlılık kontrol ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.4-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.4",
+      "criterionId": "idari-mali-isler-21.4",
+      "page": 11,
+      "order": 4,
+      "text": "Tüketim ve faturalandırma arasındaki uyumsuzluklar için geriye dönük kontrol ve düzeltme yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.5-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.5",
+      "criterionId": "idari-mali-isler-21.5",
+      "page": 11,
+      "order": 1,
+      "text": "edilmelidir. HBYS’den hareket görmeyen ilaç ve tıbbi sarf malzemeler incelemesi jenerik ve barkod üzerinden yapılmalıdır. Medikal depoda hareket görmeyen ilaç ve tıbbi sarf malzemeler HBYS üzerinden takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.5-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.5",
+      "criterionId": "idari-mali-isler-21.5",
+      "page": 11,
+      "order": 2,
+      "text": "Hareket görmeyen ürünler için HBYS uyarı mekanizması bulunuyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.5-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.5",
+      "criterionId": "idari-mali-isler-21.5",
+      "page": 11,
+      "order": 3,
+      "text": "Hareket görmeyen ürünlerin stok tutarları takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.5-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.5",
+      "criterionId": "idari-mali-isler-21.5",
+      "page": 11,
+      "order": 4,
+      "text": "Hareket görmeyen ilaçlar jenerik, tıbbi sarf malzemeler ise barkod üzerinden analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.5-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.5",
+      "criterionId": "idari-mali-isler-21.5",
+      "page": 12,
+      "order": 5,
+      "text": "Hareket görmeyen ürünlerin nedenleri değerlendirilerek başka birimlerde kullanımı veya devri değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.6-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.6",
+      "criterionId": "idari-mali-isler-21.6",
+      "page": 12,
+      "order": 1,
+      "text": "İlaç ve tıbbi sarf malzemelerin stok gün süresi düzenli olarak hesaplanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.6-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.6",
+      "criterionId": "idari-mali-isler-21.6",
+      "page": 12,
+      "order": 2,
+      "text": "Stok gün süresi hesaplamalarında MKYS verileri kullanılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.6-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.6",
+      "criterionId": "idari-mali-isler-21.6",
+      "page": 12,
+      "order": 3,
+      "text": "Stok gün süresi yüksek olan ürünler belirlenerek değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.6-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.6",
+      "criterionId": "idari-mali-isler-21.6",
+      "page": 12,
+      "order": 4,
+      "text": "Stok gün süresi sonuçlarına göre tedarik planlaması güncelleniyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.7-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.7",
+      "criterionId": "idari-mali-isler-21.7",
+      "page": 13,
+      "order": 1,
+      "text": "MKYS’de yapılan giriş/çıkış bildirimleri ile İTS/ÜTS kayıtlarının uyumu kontrol edilmelidir. Tekil takibi yapılan ilaç ve tıbbi sarf malzemelerin fiilî miktarları İTS/ÜTS kayıtlarıyla uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.7-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.7",
+      "criterionId": "idari-mali-isler-21.7",
+      "page": 13,
+      "order": 2,
+      "text": "MKYS giriş ve çıkış bildirimleri zamanında yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.7-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.7",
+      "criterionId": "idari-mali-isler-21.7",
+      "page": 13,
+      "order": 3,
+      "text": "MKYS giriş/çıkış bildirimleri ile İTS/ÜTS kayıtları uyumlu mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.7-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.7",
+      "criterionId": "idari-mali-isler-21.7",
+      "page": 13,
+      "order": 4,
+      "text": "Tekil takip verileri ile fiilî stok arasında farklılık olması durumunda gerekli düzeltmeler yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.8-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.8",
+      "criterionId": "idari-mali-isler-21.8",
+      "page": 13,
+      "order": 1,
+      "text": "değerlendirilir) Kemoterapi ilaç hazırlama işlemlerine ilişkin yazılı uygulama prosedürleri bulunuyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.8-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.8",
+      "criterionId": "idari-mali-isler-21.8",
+      "page": 13,
+      "order": 2,
+      "text": "Kemoterapi ilaç istemleri ve hazırlama işlemleri belirlenen süreçlere uygun yürütülüyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.8-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.8",
+      "criterionId": "idari-mali-isler-21.8",
+      "page": 13,
+      "order": 3,
+      "text": "Otomatik/robotik ilaç hazırlama cihazı kullanılıyorsa HBYS ile sistemsel entegrasyon sağlanmış mı?",
+      "condition": "İlgili kemoterapi/otomatik hazırlama hizmeti varsa uygulanır; aksi halde gerekçe ile uygulanamaz değerlendirilebilir."
+    },
+    {
+      "id": "idari-mali-isler-21.8-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.8",
+      "criterionId": "idari-mali-isler-21.8",
+      "page": 14,
+      "order": 4,
+      "text": "Hazırlanan ve kullanılan ilaç miktarları HBYS üzerinden hasta bazında doğru şekilde takip ediliyor mu?",
+      "condition": "İlgili kemoterapi/otomatik hazırlama hizmeti varsa uygulanır; aksi halde gerekçe ile uygulanamaz değerlendirilebilir."
+    },
+    {
+      "id": "idari-mali-isler-21.8-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.8",
+      "criterionId": "idari-mali-isler-21.8",
+      "page": 14,
+      "order": 5,
+      "text": "İlaç hazırlama ve tüketim işlemleri kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.9-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.9",
+      "criterionId": "idari-mali-isler-21.9",
+      "page": 14,
+      "order": 1,
+      "text": "ve akılcı ilaç kullanımı ilkelerine riayet edilmesi gerekmektedir. (E Grubu Hastaneler Muaf) E H UD İlaçların doğru endikasyonlarda kullanımı kontrol ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.9-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.9",
+      "criterionId": "idari-mali-isler-21.9",
+      "page": 14,
+      "order": 2,
+      "text": "İlaç kullanımında Sağlık Uygulama Tebliği hükümlerine uyum sağlanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.9-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.9",
+      "criterionId": "idari-mali-isler-21.9",
+      "page": 14,
+      "order": 3,
+      "text": "Akılcı ilaç kullanımı ilkelerine uygunluk izleniyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.9-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.9",
+      "criterionId": "idari-mali-isler-21.9",
+      "page": 14,
+      "order": 4,
+      "text": "İlaç tüketim uygunluğu Kullanım Değerlendirme Komisyonu tarafından değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-21.9-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "21.9",
+      "criterionId": "idari-mali-isler-21.9",
+      "page": 14,
+      "order": 5,
+      "text": "Uygunsuz ilaç kullanımı tespit edildiğinde iyileştirme faaliyetleri veya alternatif kullanım değerlendirmeleri yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.1-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.1",
+      "criterionId": "idari-mali-isler-22.1",
+      "page": 15,
+      "order": 1,
+      "text": "yapılmalıdır. Hasta başvurularında oluşabilecek kayıt işlem hataları ve eksiklikleri tanımlanmış mı?"
+    },
+    {
+      "id": "idari-mali-isler-22.1-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.1",
+      "criterionId": "idari-mali-isler-22.1",
+      "page": 15,
+      "order": 2,
+      "text": "Hasta kayıt hataları düzenli olarak analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.1-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.1",
+      "criterionId": "idari-mali-isler-22.1",
+      "page": 15,
+      "order": 3,
+      "text": "Tespit edilen kayıt hataları düzeltiliyor ve tekrarını önleyici önlemler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.1-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.1",
+      "criterionId": "idari-mali-isler-22.1",
+      "page": 15,
+      "order": 4,
+      "text": "Hasta kayıt personelinin provizyon, eksik bilgi girişi ve kimlik doğrulama konularındaki yetkinliği destekleniyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.1-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.1",
+      "criterionId": "idari-mali-isler-22.1",
+      "page": 15,
+      "order": 5,
+      "text": "Kayıt, provizyon ve faturalama süreçlerinde görevli personele eğitim veriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.2-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.2",
+      "criterionId": "idari-mali-isler-22.2",
+      "page": 16,
+      "order": 1,
+      "text": "önlenmesine yönelik tedbirler alınmalıdır. Poliklinik, acil ve yatan hasta hizmetleri hasta dosyasına eksiksiz kaydediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.2-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.2",
+      "criterionId": "idari-mali-isler-22.2",
+      "page": 16,
+      "order": 2,
+      "text": "Sunulan hizmetlerin HBYS’ye zamanında girilmesi takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.2-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.2",
+      "criterionId": "idari-mali-isler-22.2",
+      "page": 16,
+      "order": 3,
+      "text": "Hasta dosyası ve faturalandırma kayıtları arasında uyum kontrol ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.2-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.2",
+      "criterionId": "idari-mali-isler-22.2",
+      "page": 16,
+      "order": 4,
+      "text": "Hizmet girişlerinin eksik veya gecikmeli yapılmasından kaynaklanabilecek gelir kayıpları analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.2-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.2",
+      "criterionId": "idari-mali-isler-22.2",
+      "page": 16,
+      "order": 5,
+      "text": "Tespit edilen eksikliklerin giderilmesine yönelik idari ve teknik tedbirler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.3-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.3",
+      "criterionId": "idari-mali-isler-22.3",
+      "page": 16,
+      "order": 1,
+      "text": "Ayaktan hasta gelirleri düzenli olarak analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.3-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.3",
+      "criterionId": "idari-mali-isler-22.3",
+      "page": 16,
+      "order": 2,
+      "text": "Yatan hasta gelirleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.3-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.3",
+      "criterionId": "idari-mali-isler-22.3",
+      "page": 16,
+      "order": 3,
+      "text": "Günübirlik hasta gelirleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.3-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.3",
+      "criterionId": "idari-mali-isler-22.3",
+      "page": 16,
+      "order": 4,
+      "text": "İlaç ve tıbbi malzeme gelirleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.3-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.3",
+      "criterionId": "idari-mali-isler-22.3",
+      "page": 16,
+      "order": 5,
+      "text": "Gelir kalemleri TDMS’ye esas gelir kırılımları doğrultusunda değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.3-6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.3",
+      "criterionId": "idari-mali-isler-22.3",
+      "page": 17,
+      "order": 6,
+      "text": "Hizmet sunum hacmi ile elde edilen gelir arasındaki uyum inceleniyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.4-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.4",
+      "criterionId": "idari-mali-isler-22.4",
+      "page": 17,
+      "order": 1,
+      "text": "Hastanede branş bazlı gelir raporları oluşturuluyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.4-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.4",
+      "criterionId": "idari-mali-isler-22.4",
+      "page": 17,
+      "order": 2,
+      "text": "Branşların gelirleri düzenli aralıklarla analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.4-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.4",
+      "criterionId": "idari-mali-isler-22.4",
+      "page": 17,
+      "order": 3,
+      "text": "Branş bazlı gelirler dönemsel olarak karşılaştırılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.4-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.4",
+      "criterionId": "idari-mali-isler-22.4",
+      "page": 17,
+      "order": 4,
+      "text": "Branşların hizmet sunum hacmi ile elde ettikleri gelirler birlikte değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.4-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.4",
+      "criterionId": "idari-mali-isler-22.4",
+      "page": 17,
+      "order": 5,
+      "text": "Düşük gelir veya gelir değişimi görülen branşlar için gerekli değerlendirmeler yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.5-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.5",
+      "criterionId": "idari-mali-isler-22.5",
+      "page": 18,
+      "order": 1,
+      "text": "Tahsil edilemeyen fatura tutarları düzenli olarak takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.5-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.5",
+      "criterionId": "idari-mali-isler-22.5",
+      "page": 18,
+      "order": 2,
+      "text": "Tahsil edilemeyen tutarlar ve gerçek kişilerden olan alacaklar ayrı ayrı izleniyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.5-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.5",
+      "criterionId": "idari-mali-isler-22.5",
+      "page": 18,
+      "order": 3,
+      "text": "Tahsilat gecikmelerinin nedenleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.5-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.5",
+      "criterionId": "idari-mali-isler-22.5",
+      "page": 18,
+      "order": 4,
+      "text": "Alacak takibinde ilgili birimler arasında koordinasyon sağlanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.5-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.5",
+      "criterionId": "idari-mali-isler-22.5",
+      "page": 18,
+      "order": 5,
+      "text": "Tahsilatın artırılması ve gecikmelerin azaltılması amacıyla gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.6-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.6",
+      "criterionId": "idari-mali-isler-22.6",
+      "page": 19,
+      "order": 1,
+      "text": "tutarların (manuel faturalandırılan) SGK toplam fatura tutarı içerisindeki payı analiz edilmelidir. (Mali Yönden Bağlı Hastaneler Muaf) Manuel faturalandırılan hizmet bedelleri düzenli olarak takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.6-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.6",
+      "criterionId": "idari-mali-isler-22.6",
+      "page": 19,
+      "order": 2,
+      "text": "Manuel faturalandırılan tutarların SGK toplam fatura tutarı içerisindeki payı hesaplanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.6-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.6",
+      "criterionId": "idari-mali-isler-22.6",
+      "page": 19,
+      "order": 3,
+      "text": "Manuel faturalandırmaya neden olan teknik veya süreç kaynaklı sorunlar analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.6-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.6",
+      "criterionId": "idari-mali-isler-22.6",
+      "page": 19,
+      "order": 4,
+      "text": "Manuel faturalandırma süreçlerinin azaltılmasına yönelik sistemsel, uygulamaya yönelik veya eğitim temelli iyileştirmeler planlanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-22.6-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "22.6",
+      "criterionId": "idari-mali-isler-22.6",
+      "page": 19,
+      "order": 5,
+      "text": "Manuel fatura tutarlarının uygunluğu ve gerekçesi kontrol ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.1-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "criterionId": "idari-mali-isler-23.1",
+      "page": 19,
+      "order": 1,
+      "text": "Döner Sermaye Bütçesi giderlerini kapsar. İlgili ayın hesapları sonraki ayın sonunda kapanarak TDMS’ye yansıdığından değerlendirmelerde en az bir ay önceki veriler dikkate alınmalıdır. Döner sermaye bütçesi kapsamında ana gider kalemlerine ilişkin analiz yapılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.1-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "criterionId": "idari-mali-isler-23.1",
+      "page": 19,
+      "order": 2,
+      "text": "Personel giderleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.1-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "criterionId": "idari-mali-isler-23.1",
+      "page": 19,
+      "order": 3,
+      "text": "İlaç ve tıbbi malzeme giderleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.1-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "criterionId": "idari-mali-isler-23.1",
+      "page": 19,
+      "order": 4,
+      "text": "Hizmet alım giderleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.1-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "criterionId": "idari-mali-isler-23.1",
+      "page": 20,
+      "order": 5,
+      "text": "İşletme ve kanuni yükümlülük giderleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.1-6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "criterionId": "idari-mali-isler-23.1",
+      "page": 20,
+      "order": 6,
+      "text": "Gider analizlerinde TDMS’ye yansıyan ve kapanmış dönem verileri esas alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.1-7",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.1",
+      "criterionId": "idari-mali-isler-23.1",
+      "page": 20,
+      "order": 7,
+      "text": "Gider kalemlerindeki dönemsel artış ve azalışlar değerlendirilerek gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.2-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "criterionId": "idari-mali-isler-23.2",
+      "page": 20,
+      "order": 1,
+      "text": "miktarlarının analizi yapılmalıdır. Elektrik giderleri ve tüketim miktarları analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.2-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "criterionId": "idari-mali-isler-23.2",
+      "page": 20,
+      "order": 2,
+      "text": "Su giderleri ve tüketim miktarları analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.2-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "criterionId": "idari-mali-isler-23.2",
+      "page": 20,
+      "order": 3,
+      "text": "Yakıt ve medikal gaz giderleri ile tüketim miktarları analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.2-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "criterionId": "idari-mali-isler-23.2",
+      "page": 20,
+      "order": 4,
+      "text": "Tıbbi atık giderleri ve miktarları takip edilerek analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.2-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "criterionId": "idari-mali-isler-23.2",
+      "page": 20,
+      "order": 5,
+      "text": "Haberleşme ve kira giderleri analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.2-6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "criterionId": "idari-mali-isler-23.2",
+      "page": 20,
+      "order": 6,
+      "text": "İşletme giderlerindeki dönemsel değişimler ve olağan dışı artışlar değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.2-7",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.2",
+      "criterionId": "idari-mali-isler-23.2",
+      "page": 21,
+      "order": 7,
+      "text": "Giderlerin ve tüketim miktarlarının azaltılmasına yönelik gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.3-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.3",
+      "criterionId": "idari-mali-isler-23.3",
+      "page": 21,
+      "order": 1,
+      "text": "Personel nöbet, icap nöbeti ve fazla mesai saatleri takip ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.3-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.3",
+      "criterionId": "idari-mali-isler-23.3",
+      "page": 21,
+      "order": 2,
+      "text": "Nöbet ve fazla mesai ücretleri personel ve birim bazında analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.3-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.3",
+      "criterionId": "idari-mali-isler-23.3",
+      "page": 21,
+      "order": 3,
+      "text": "Personel çalışma listeleri, nöbet ve fazla mesai kayıtları HBYS üzerinden takip edilebiliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.3-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.3",
+      "criterionId": "idari-mali-isler-23.3",
+      "page": 21,
+      "order": 4,
+      "text": "Haftalık zorunlu çalışma süreleri kontrol ediliyor ve bu süreleri aşan çalışmalar fazla mesai olarak raporlanıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.3-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.3",
+      "criterionId": "idari-mali-isler-23.3",
+      "page": 21,
+      "order": 5,
+      "text": "Nöbet, icap ve fazla mesai kayıtları ile maaş tahakkuk kayıtları karşılaştırılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.3-6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.3",
+      "criterionId": "idari-mali-isler-23.3",
+      "page": 21,
+      "order": 6,
+      "text": "Personel çalışma listeleri adaletli ve verimli çalışma yönünden yönetim tarafından değerlendiriliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.4-1",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.4",
+      "criterionId": "idari-mali-isler-23.4",
+      "page": 22,
+      "order": 1,
+      "text": "giderinin analizi yapılmalıdır. Yatak başı ilaç ve tıbbi malzeme gideri hesaplanarak analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.4-2",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.4",
+      "criterionId": "idari-mali-isler-23.4",
+      "page": 22,
+      "order": 2,
+      "text": "Personel başı fazla mesai gideri hesaplanarak analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.4-3",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.4",
+      "criterionId": "idari-mali-isler-23.4",
+      "page": 22,
+      "order": 3,
+      "text": "Metrekare başına enerji gideri hesaplanarak analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.4-4",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.4",
+      "criterionId": "idari-mali-isler-23.4",
+      "page": 22,
+      "order": 4,
+      "text": "Yatılan gün başına tıbbi atık gideri hesaplanarak analiz ediliyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.4-5",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.4",
+      "criterionId": "idari-mali-isler-23.4",
+      "page": 22,
+      "order": 5,
+      "text": "Hesaplanan göstergeler dönemsel olarak karşılaştırılıyor mu?"
+    },
+    {
+      "id": "idari-mali-isler-23.4-6",
+      "sourceId": "idari-mali-isler",
+      "sourceName": "İdari Mali İşler.pdf",
+      "code": "23.4",
+      "criterionId": "idari-mali-isler-23.4",
+      "page": 22,
+      "order": 6,
+      "text": "Göstergelerdeki artış ve olumsuz değişimler değerlendirilerek gerekli önlemler alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-4.1-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "4.1",
+      "criterionId": "saglik-bakim-4.1",
+      "page": 1,
+      "order": 1,
+      "text": "yoğunluk değerlendirme ve düzeltici faaliyet kayıtları. Görüşülecek kişiler: Sağlık bakım hizmetleri müdürü; acil sorumlu hemşiresi; triyaj hemşiresi; nöbetçi hemşire; personel planlama sorumlusu. Ziyaret edilecek alanlar: Acil triyaj, yeşil/sarı/kırmızı alan, gözlem alanı ve hemşire çalışma noktaları. Doğrulama / örneklem: Yoğun ve sakin saatlerden örnek seçerek saatlik başvuru ile fiilî personel sayısını karşılaştırın; takviye kararının uygulanmasını yerinde doğrulayın. Acil serviste hemşire/ebe ve bağlı sağlık personelinin vardiya dağılımı saatlik hasta yoğunluğuna göre planlanıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-4.1-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "4.1",
+      "criterionId": "saglik-bakim-4.1",
+      "page": 1,
+      "order": 2,
+      "text": "Yoğun saatler için hemşirelik personeli takviye veya yeniden görevlendirme planı mevcut mu?"
+    },
+    {
+      "id": "saglik-bakim-4.1-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "4.1",
+      "criterionId": "saglik-bakim-4.1",
+      "page": 1,
+      "order": 3,
+      "text": "Gerçekleşen vardiya personel sayıları planla karşılaştırılarak eksiklikler kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-4.1-4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "4.1",
+      "criterionId": "saglik-bakim-4.1",
+      "page": 1,
+      "order": 4,
+      "text": "Triyaj ve bakım alanlarında görevli hemşirelik personelinin dağılımı hasta yoğunluğuna uygun mu?"
+    },
+    {
+      "id": "saglik-bakim-4.1-5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "4.1",
+      "criterionId": "saglik-bakim-4.1",
+      "page": 1,
+      "order": 5,
+      "text": "Acil serviste triaj işleminin tamamlanmasından ilk hekim muayenesine kadar geçen süre, triaj kategorilerine göre HBYS üzerinden izlenerek analiz ediliyor ve gecikmelere yönelik iyileştirme çalışmaları yapılıyor mu?”"
+    },
+    {
+      "id": "saglik-bakim-8.1-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 1,
+      "text": "ebe polikliniği ve gebe okulu açılmalıdır. Ebe polikliniği aktif hizmet veriyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.1-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 2,
+      "text": "Ebe polikliniği görevli ebe ve hizmet saatleri web sayfasında ve ilgili alanlarda ilan edilmiş mi?"
+    },
+    {
+      "id": "saglik-bakim-8.1-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 3,
+      "text": "Ebe polikliniğinde sunulan hizmetler HBYS üzerinde kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.1-4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 4,
+      "text": "Gebelerin ebe polikliniğine yönlendirilmesi için bilgilendirme çalışmaları yapılıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.1-5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 5,
+      "text": "Ebe polikliniğine yönlendiren birimler HBYS üzerinden izlenebiliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.1-6",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 6,
+      "text": "Ebe polikliniğine başvuran gebe sayıları aylık izleniyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.1-7",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 7,
+      "text": "Ebe polikliniğinde verilen danışmanlık ve eğitimler kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.1-8",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.1",
+      "criterionId": "saglik-bakim-8.1",
+      "page": 2,
+      "order": 8,
+      "text": "Ebe polikliniğinden gebe okuluna yönlendirmeler kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.2-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.2",
+      "criterionId": "saglik-bakim-8.2",
+      "page": 3,
+      "order": 1,
+      "text": "yapılmalıdır. Gebe okuluna başvuran ve eğitim alan gebelerin doğum şekli (normal doğum, sezaryen vb.) kaydediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.2-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.2",
+      "criterionId": "saglik-bakim-8.2",
+      "page": 3,
+      "order": 2,
+      "text": "Gebelik sonucu bilgisine ulaşılamayan kişiler için takip girişimleri kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.2-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.2",
+      "criterionId": "saglik-bakim-8.2",
+      "page": 3,
+      "order": 3,
+      "text": "Gebe okulunda görevli personel ve eğitim takvimi belirlenmiş mi?"
+    },
+    {
+      "id": "saglik-bakim-8.2-4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.2",
+      "criterionId": "saglik-bakim-8.2",
+      "page": 3,
+      "order": 4,
+      "text": "Gebe okulunda verilen eğitimlerin katılım kayıtları tutuluyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.2-5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.2",
+      "criterionId": "saglik-bakim-8.2",
+      "page": 3,
+      "order": 5,
+      "text": "Gebe okuluna başvuran ve eğitimi tamamlayan gebe sayıları ayrı izleniyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.2-6",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.2",
+      "criterionId": "saglik-bakim-8.2",
+      "page": 3,
+      "order": 6,
+      "text": "Ebe polikliniği ve gebe okulu verileri değerlendirilerek iyileştirme çalışmaları izleniyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.5-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.5",
+      "criterionId": "saglik-bakim-8.5",
+      "page": 3,
+      "order": 1,
+      "text": "Ebelerin eşlik ettiği normal doğum sayıları ebe bazında kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.5-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.5",
+      "criterionId": "saglik-bakim-8.5",
+      "page": 3,
+      "order": 2,
+      "text": "Aylık doğum sayıları üzerinden ebelerin eşlik ettiği normal doğum sayıları analiz ediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-8.5-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "8.5",
+      "criterionId": "saglik-bakim-8.5",
+      "page": 3,
+      "order": 3,
+      "text": "Analiz sonuçları ebe hizmetlerinin planlanmasında kullanılıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-9.1-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.1",
+      "criterionId": "saglik-bakim-9.1",
+      "page": 4,
+      "order": 1,
+      "text": "bilgilendirme eksiksiz şekilde yapılmalıdır. Yoğun bakım ziyaret kuralları hasta yakınlarına hemşirelik personeli tarafından açıklanıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-9.1-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.1",
+      "criterionId": "saglik-bakim-9.1",
+      "page": 4,
+      "order": 2,
+      "text": "Hemşirelik personelinin yaptığı ziyaret ve bakım sürecine ilişkin yetkisi dahilindeki bilgilendirmeler kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-9.2-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.2",
+      "criterionId": "saglik-bakim-9.2",
+      "page": 4,
+      "order": 1,
+      "text": "Hemşirelik personelinin yapacağı bilgilendirmenin kapsamı ve sorumlusu tanımlanmış mı?"
+    },
+    {
+      "id": "saglik-bakim-9.2-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.2",
+      "criterionId": "saglik-bakim-9.2",
+      "page": 4,
+      "order": 2,
+      "text": "Bilgilendirmenin zamanı ve yeri belirlenmiş mi?"
+    },
+    {
+      "id": "saglik-bakim-9.2-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.2",
+      "criterionId": "saglik-bakim-9.2",
+      "page": 4,
+      "order": 3,
+      "text": "Bilgilendirmenin yöntemi ve kayıt şekli belirlenmiş mi?"
+    },
+    {
+      "id": "saglik-bakim-9.2-4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.2",
+      "criterionId": "saglik-bakim-9.2",
+      "page": 4,
+      "order": 4,
+      "text": "Bilgilendirme yapılacak hasta yakını/yasal temsilci doğrulama yöntemi tanımlanmış mı?"
+    },
+    {
+      "id": "saglik-bakim-9.3-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.3",
+      "criterionId": "saglik-bakim-9.3",
+      "page": 5,
+      "order": 1,
+      "text": "Hemşirelik personelinin görev alanındaki günlük bilgilendirmeler hafta sonu ve tatiller dahil yürütülüyor mu?"
+    },
+    {
+      "id": "saglik-bakim-9.3-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.3",
+      "criterionId": "saglik-bakim-9.3",
+      "page": 5,
+      "order": 2,
+      "text": "Bilgilendirme yapıldığına ilişkin hemşirelik kayıtları mevcut mu?"
+    },
+    {
+      "id": "saglik-bakim-9.4-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.4",
+      "criterionId": "saglik-bakim-9.4",
+      "page": 5,
+      "order": 1,
+      "text": "yapılmalıdır. Yoğun bakım ziyaret saatleri ve ziyaret kuralları görünür şekilde duyurulmuş mu?"
+    },
+    {
+      "id": "saglik-bakim-9.4-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.4",
+      "criterionId": "saglik-bakim-9.4",
+      "page": 5,
+      "order": 2,
+      "text": "Ziyaret sırasında hemşirelik personeli enfeksiyon önleme ve hasta güvenliği kurallarını uyguluyor mu?"
+    },
+    {
+      "id": "saglik-bakim-9.5-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.5",
+      "criterionId": "saglik-bakim-9.5",
+      "page": 6,
+      "order": 1,
+      "text": "Hemşirelik personelince yapılan hasta yakını bilgilendirmeleri kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-9.5-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.5",
+      "criterionId": "saglik-bakim-9.5",
+      "page": 6,
+      "order": 2,
+      "text": "Ziyaret kayıtlarında tarih, saat ve ziyaretçi bilgisi bulunuyor mu?"
+    },
+    {
+      "id": "saglik-bakim-9.5-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "9.5",
+      "criterionId": "saglik-bakim-9.5",
+      "page": 6,
+      "order": 3,
+      "text": "Kayıtlar hasta dosyalarıyla doğrulanabiliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.5-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.5",
+      "criterionId": "saglik-bakim-10.5",
+      "page": 6,
+      "order": 1,
+      "text": "Yoğun bakım hastalarında basınç yaralanması riski hemşirelik bakım sürecinde değerlendirilip kaydediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.5-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.5",
+      "criterionId": "saglik-bakim-10.5",
+      "page": 6,
+      "order": 2,
+      "text": "Yeni gelişen ve mevcut basınç yaralanmaları hemşirelik gözlem ve bakım kayıtlarında izleniyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.5-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.5",
+      "criterionId": "saglik-bakim-10.5",
+      "page": 6,
+      "order": 3,
+      "text": "Basınç yaralanması olgularına ilişkin hemşirelik verileri düzenli olarak derlenip ilgili analiz sürecinde değerlendiriliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.5-4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.5",
+      "criterionId": "saglik-bakim-10.5",
+      "page": 7,
+      "order": 4,
+      "text": "Yoğun bakımda basınç yaralanmalarına ilişkin analiz sonuçları hemşirelik ekibiyle değerlendirilerek bakım uygulamalarında iyileştirme yapılıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.5-5",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.5",
+      "criterionId": "saglik-bakim-10.5",
+      "page": 7,
+      "order": 5,
+      "text": "İyileştirme sonrasında basınç yaralanması verileri tekrar izleniyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.6-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.6",
+      "criterionId": "saglik-bakim-10.6",
+      "page": 7,
+      "order": 1,
+      "text": "Enfeksiyon önleme bakım paketlerinin hemşirelik uygulamalarına ilişkin kontrol ve kayıtları yapılıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.6-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.6",
+      "criterionId": "saglik-bakim-10.6",
+      "page": 7,
+      "order": 2,
+      "text": "Enfeksiyon şüphesi veya enfeksiyon kontrolü açısından saptanan uygunsuzluklar enfeksiyon kontrol hemşiresi ve ekibine bildiriliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.6-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.6",
+      "criterionId": "saglik-bakim-10.6",
+      "page": 7,
+      "order": 3,
+      "text": "Enfeksiyon kontrol ekibinin yoğun bakıma ilişkin analiz sonuçları enfeksiyon hemşiresi tarafından yoğun bakım hemşirelik ekibiyle paylaşılıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-10.6-4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "10.6",
+      "criterionId": "saglik-bakim-10.6",
+      "page": 7,
+      "order": 4,
+      "text": "Analizlerde belirlenen hemşirelik uygulaması eksiklikleri için eğitim ve iyileştirme faaliyetleri yürütülüp sonuçları izleniyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.5-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.5",
+      "criterionId": "saglik-bakim-16.5",
+      "page": 8,
+      "order": 1,
+      "text": "Hasta öğünleri bakım alanına ulaştığında kapalı sunum ve hijyen koşulları kontrol ediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.5-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.5",
+      "criterionId": "saglik-bakim-16.5",
+      "page": 8,
+      "order": 2,
+      "text": "Uygunsuz yemek sunumu destek hizmetlerine bildirilerek kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.6-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.6",
+      "criterionId": "saglik-bakim-16.6",
+      "page": 8,
+      "order": 1,
+      "text": "Hasta odasında yetersiz aydınlatma veya havalandırma tespit edildiğinde ilgili birime bildirim yapılıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.6-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.6",
+      "criterionId": "saglik-bakim-16.6",
+      "page": 8,
+      "order": 2,
+      "text": "Hasta bakımını ve güvenliğini etkileyen ortam uygunsuzluklarının giderilmesi takip ediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.7-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.7",
+      "criterionId": "saglik-bakim-16.7",
+      "page": 9,
+      "order": 1,
+      "text": "Hasta transferi öncesi sedye veya tekerlekli sandalye fren ve emniyet donanımları kontrol ediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.7-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.7",
+      "criterionId": "saglik-bakim-16.7",
+      "page": 9,
+      "order": 2,
+      "text": "Transfer sırasında hastanın düşmesini önleyici tedbirler uygulanıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.7-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.7",
+      "criterionId": "saglik-bakim-16.7",
+      "page": 9,
+      "order": 3,
+      "text": "Arızalı sedye/tekerlekli sandalye kullanım dışı bırakılıp ilgili birime bildiriliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-16.7-4",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "16.7",
+      "criterionId": "saglik-bakim-16.7",
+      "page": 9,
+      "order": 4,
+      "text": "Transfer sonrasında kullanılan ekipmanın temizlik uygunluğu kontrol ediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.4-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.4",
+      "criterionId": "saglik-bakim-20.4",
+      "page": 9,
+      "order": 1,
+      "text": "Klinik kullanım alanında bulunan ilaç ve sarf malzemelerin miatları periyodik olarak kontrol ediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.4-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.4",
+      "criterionId": "saglik-bakim-20.4",
+      "page": 9,
+      "order": 2,
+      "text": "Miadı yaklaşan ürünler ilgili depo/eczane birimine zamanında bildiriliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.4-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.4",
+      "criterionId": "saglik-bakim-20.4",
+      "page": 10,
+      "order": 3,
+      "text": "Birimde tespit edilen miat uygunsuzlukları kayıt altına alınıyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.5-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.5",
+      "criterionId": "saglik-bakim-20.5",
+      "page": 10,
+      "order": 1,
+      "text": "Klinik personeli HBYS miat uyarılarını görüntüleyip gerekli bildirimleri yapabiliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.5-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.5",
+      "criterionId": "saglik-bakim-20.5",
+      "page": 10,
+      "order": 2,
+      "text": "Altı ay veya daha az miadı kalan birim ürünleri için uyarı sonrası işlem kaydı bulunuyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.6-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.6",
+      "criterionId": "saglik-bakim-20.6",
+      "page": 11,
+      "order": 1,
+      "text": "üniteleri ) kısmi doz bildiriminin uygunluğu kontrol edilmelidir. (miligram /mililitre/adet uyumu) ) (E Grubu Hastaneler Muaf) Kısmi doz uygulanan ilaçların fiilî miktarı doğru birimle (mg/ml/adet) kaydediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.6-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.6",
+      "criterionId": "saglik-bakim-20.6",
+      "page": 11,
+      "order": 2,
+      "text": "HBYS kısmi doz bildirimi ile fiilî uygulama kayıtları uyumlu mu?"
+    },
+    {
+      "id": "saglik-bakim-20.6-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.6",
+      "criterionId": "saglik-bakim-20.6",
+      "page": 11,
+      "order": 3,
+      "text": "Kısmi doz kayıt uyumsuzlukları eczane/HBYS sorumlularına bildiriliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.7-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.7",
+      "criterionId": "saglik-bakim-20.7",
+      "page": 11,
+      "order": 1,
+      "text": "Klinikten iade edilen ilaç ve sarf malzemeler için iade gerekçesi ve miktarı kaydediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.7-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.7",
+      "criterionId": "saglik-bakim-20.7",
+      "page": 11,
+      "order": 2,
+      "text": "İade sürecinde ürünün hasta ve birim kaydıyla uyumu kontrol ediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.7-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.7",
+      "criterionId": "saglik-bakim-20.7",
+      "page": 11,
+      "order": 3,
+      "text": "Yüksek iade sıklığı olan birimlerde hemşirelik uygulamasından kaynaklanan nedenler inceleniyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.8-1",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.8",
+      "criterionId": "saglik-bakim-20.8",
+      "page": 12,
+      "order": 1,
+      "text": "faturalandırma yapılması konusu kontrol edilmelidir. (E Grubu Hastaneler Muaf) Hasta üzerinde fiilen kullanılan sarf malzemeler zamanında ve doğru hasta üzerine kaydediliyor mu?"
+    },
+    {
+      "id": "saglik-bakim-20.8-2",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.8",
+      "criterionId": "saglik-bakim-20.8",
+      "page": 12,
+      "order": 2,
+      "text": "Uygulama ve ürün kullanım kayıtları birbiriyle uyumlu mu?"
+    },
+    {
+      "id": "saglik-bakim-20.8-3",
+      "sourceId": "saglik-bakim",
+      "sourceName": "Sağlık Bakım.pdf",
+      "code": "20.8",
+      "criterionId": "saglik-bakim-20.8",
+      "page": 12,
+      "order": 3,
+      "text": "Eksik veya hatalı ürün düşümleri ilgili idari birime bildirilerek düzeltilmesi takip ediliyor mu?"
+    },
+    {
+      "id": "excel-income-22.1-1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.1",
+      "criterionId": "excel-income-22.1",
+      "sheet": "Gelir Analizi",
+      "row": 10,
+      "page": 1,
+      "order": 1,
+      "text": "Hasta kayıt işlemlerine yönelik hata türleri tanımlanmış ve izleme sistemi kurulmuş mu?"
+    },
+    {
+      "id": "excel-income-22.1-2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.1",
+      "criterionId": "excel-income-22.1",
+      "sheet": "Gelir Analizi",
+      "row": 11,
+      "page": 1,
+      "order": 2,
+      "text": "Kayıt işlem hataları düzenli olarak izleniyor ve hatalı kayıtlar raporlanıyor mu?"
+    },
+    {
+      "id": "excel-income-22.1-3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.1",
+      "criterionId": "excel-income-22.1",
+      "sheet": "Gelir Analizi",
+      "row": 12,
+      "page": 1,
+      "order": 3,
+      "text": "Kayıt hatalarının düzeltilmesine yönelik sistematik bir süreç tanımlanmış mı?"
+    },
+    {
+      "id": "excel-income-22.1-4",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.1",
+      "criterionId": "excel-income-22.1",
+      "sheet": "Gelir Analizi",
+      "row": 13,
+      "page": 1,
+      "order": 4,
+      "text": "Hatalı kayıtlar sonrası, ilgili personele bildirim yapılarak düzeltici ve iyileştirici faaliyetler başlatılıyor mu?"
+    },
+    {
+      "id": "excel-income-22.1-5",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.1",
+      "criterionId": "excel-income-22.1",
+      "sheet": "Gelir Analizi",
+      "row": 14,
+      "page": 1,
+      "order": 5,
+      "text": "Kayıt personeline düzenli eğitim ve bilgilendirme yapılıyor mu?"
+    },
+    {
+      "id": "excel-income-22.2-1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.2",
+      "criterionId": "excel-income-22.2",
+      "sheet": "Gelir Analizi",
+      "row": 73,
+      "page": 1,
+      "order": 1,
+      "text": "Hastaya sunulan sağlık hizmetlerine ilişkin tanı, işlem ve malzeme girişleri HBYS sistemine zamanında yapılıyor mu?"
+    },
+    {
+      "id": "excel-income-22.2-2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.2",
+      "criterionId": "excel-income-22.2",
+      "sheet": "Gelir Analizi",
+      "row": 74,
+      "page": 1,
+      "order": 2,
+      "text": "Tüm birimlerde hizmet kayıtlarının eksiksiz yapılmasına yönelik kontrol mekanizmaları tanımlanmış mı?"
+    },
+    {
+      "id": "excel-income-22.2-3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.2",
+      "criterionId": "excel-income-22.2",
+      "sheet": "Gelir Analizi",
+      "row": 75,
+      "page": 1,
+      "order": 3,
+      "text": "Mevzuatı gereği fatura edilemeyen işlemler analiz raporları ve gerekçe listeleri gözden geçiriliyor mu?"
+    },
+    {
+      "id": "excel-income-22.2-4",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.2",
+      "criterionId": "excel-income-22.2",
+      "sheet": "Gelir Analizi",
+      "row": 76,
+      "page": 1,
+      "order": 4,
+      "text": "Hastaya sunulduğu halde faturalandırılmayan hizmetler (fatura kaçağı) periyodik olarak analiz edilip raporlanıyor mu?"
+    },
+    {
+      "id": "excel-income-22.2-5",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.2",
+      "criterionId": "excel-income-22.2",
+      "sheet": "Gelir Analizi",
+      "row": 77,
+      "page": 1,
+      "order": 5,
+      "text": "Olası gelir kaybını önlemek için düzeltici ve iyileştirici faaliyetler planlanıyor ve uygulanıyor mu?"
+    },
+    {
+      "id": "excel-income-22.2-6",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.2",
+      "criterionId": "excel-income-22.2",
+      "sheet": "Gelir Analizi",
+      "row": 78,
+      "page": 1,
+      "order": 6,
+      "text": "Hizmet girişlerinde en sık hata yapan birimler/personel belirlenip bilgilendirme ve eğitim yapılıyor mu?"
+    },
+    {
+      "id": "excel-income-22.3-1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "criterionId": "excel-income-22.3",
+      "sheet": "Gelir Analizi",
+      "row": 138,
+      "page": 1,
+      "order": 1,
+      "text": "Ayaktan hasta gelirlerinin analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.3-2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "criterionId": "excel-income-22.3",
+      "sheet": "Gelir Analizi",
+      "row": 139,
+      "page": 1,
+      "order": 2,
+      "text": "Yatan hasta gelirlerinin analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.3-3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "criterionId": "excel-income-22.3",
+      "sheet": "Gelir Analizi",
+      "row": 140,
+      "page": 1,
+      "order": 3,
+      "text": "Günübirlik hasta gelirlerinin analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.3-4",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "criterionId": "excel-income-22.3",
+      "sheet": "Gelir Analizi",
+      "row": 141,
+      "page": 1,
+      "order": 4,
+      "text": "İlaç ve tıbbi malzeme gelirlerinin analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.3-5",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "criterionId": "excel-income-22.3",
+      "sheet": "Gelir Analizi",
+      "row": 142,
+      "page": 1,
+      "order": 5,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.3-6",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "criterionId": "excel-income-22.3",
+      "sheet": "Gelir Analizi",
+      "row": 143,
+      "page": 1,
+      "order": 6,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-income-22.3-7",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.3",
+      "criterionId": "excel-income-22.3",
+      "sheet": "Gelir Analizi",
+      "row": 144,
+      "page": 1,
+      "order": 7,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-income-22.4-1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.4",
+      "criterionId": "excel-income-22.4",
+      "sheet": "Gelir Analizi",
+      "row": 157,
+      "page": 1,
+      "order": 1,
+      "text": "Branş bazlı gelirler analiz edilmiş mi?"
+    },
+    {
+      "id": "excel-income-22.4-2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.4",
+      "criterionId": "excel-income-22.4",
+      "sheet": "Gelir Analizi",
+      "row": 158,
+      "page": 1,
+      "order": 2,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.4-3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.4",
+      "criterionId": "excel-income-22.4",
+      "sheet": "Gelir Analizi",
+      "row": 159,
+      "page": 1,
+      "order": 3,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-income-22.4-4",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.4",
+      "criterionId": "excel-income-22.4",
+      "sheet": "Gelir Analizi",
+      "row": 160,
+      "page": 1,
+      "order": 4,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-income-22.5-1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.5",
+      "criterionId": "excel-income-22.5",
+      "sheet": "Gelir Analizi",
+      "row": 177,
+      "page": 1,
+      "order": 1,
+      "text": "Tahsil edilemeyen fatura tutarlarının takibi yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.5-2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.5",
+      "criterionId": "excel-income-22.5",
+      "sheet": "Gelir Analizi",
+      "row": 178,
+      "page": 1,
+      "order": 2,
+      "text": "Gerçek kişilere ilişkin alacak kayıtlarında HBYS ve TDMS eşitliği sağlanabiliyor mu?"
+    },
+    {
+      "id": "excel-income-22.5-3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.5",
+      "criterionId": "excel-income-22.5",
+      "sheet": "Gelir Analizi",
+      "row": 179,
+      "page": 1,
+      "order": 3,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.5-4",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.5",
+      "criterionId": "excel-income-22.5",
+      "sheet": "Gelir Analizi",
+      "row": 180,
+      "page": 1,
+      "order": 4,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-income-22.5-5",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.5",
+      "criterionId": "excel-income-22.5",
+      "sheet": "Gelir Analizi",
+      "row": 181,
+      "page": 1,
+      "order": 5,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-income-22.6-1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.6",
+      "criterionId": "excel-income-22.6",
+      "sheet": "Gelir Analizi",
+      "row": 192,
+      "page": 1,
+      "order": 1,
+      "text": "Manuel olarak düzenlenen faturalar her ay düzenli olarak değerlendiriliyor mu?"
+    },
+    {
+      "id": "excel-income-22.6-2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.6",
+      "criterionId": "excel-income-22.6",
+      "sheet": "Gelir Analizi",
+      "row": 193,
+      "page": 1,
+      "order": 2,
+      "text": "Manuel olarak kayıt edilen faturalar SUT ile belirlenen kriterlere uygun olarak düzenleniyor mu?"
+    },
+    {
+      "id": "excel-income-22.6-3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.6",
+      "criterionId": "excel-income-22.6",
+      "sheet": "Gelir Analizi",
+      "row": 194,
+      "page": 1,
+      "order": 3,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.6-4",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.6",
+      "criterionId": "excel-income-22.6",
+      "sheet": "Gelir Analizi",
+      "row": 195,
+      "page": 1,
+      "order": 4,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-income-22.6-5",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.6",
+      "criterionId": "excel-income-22.6",
+      "sheet": "Gelir Analizi",
+      "row": 196,
+      "page": 1,
+      "order": 5,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-income-22.7-1",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.7",
+      "criterionId": "excel-income-22.7",
+      "sheet": "Gelir Analizi",
+      "row": 208,
+      "page": 1,
+      "order": 1,
+      "text": "Başhekim ,ilgili yöneticiler ve sorumluların katılımıyla toplantılar yapılmış mı?"
+    },
+    {
+      "id": "excel-income-22.7-2",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.7",
+      "criterionId": "excel-income-22.7",
+      "sheet": "Gelir Analizi",
+      "row": 209,
+      "page": 1,
+      "order": 2,
+      "text": "Sonraki ayın ilk 7 günü içinde, önceki 2 aya ait veriler analiz edilmiş mi?"
+    },
+    {
+      "id": "excel-income-22.7-3",
+      "sourceId": "excel-income",
+      "sourceName": "Gelir Analizi · SDS.FR.15",
+      "code": "22.7",
+      "criterionId": "excel-income-22.7",
+      "sheet": "Gelir Analizi",
+      "row": 210,
+      "page": 1,
+      "order": 3,
+      "text": "Analiz sonuçlarına göre gerekli görülen alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.1-1",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "criterionId": "excel-expense-23.1",
+      "sheet": "Gider Analizi",
+      "row": 10,
+      "page": 1,
+      "order": 1,
+      "text": "Personel giderlerinin önceki yıla göre değişimi ile toplam gider içindeki oranının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.1-2",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "criterionId": "excel-expense-23.1",
+      "sheet": "Gider Analizi",
+      "row": 11,
+      "page": 1,
+      "order": 2,
+      "text": "İlaç ve tıbbi malzeme giderlerinin önceki yıla göre değişimi ile toplam gider içindeki oranının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.1-3",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "criterionId": "excel-expense-23.1",
+      "sheet": "Gider Analizi",
+      "row": 12,
+      "page": 1,
+      "order": 3,
+      "text": "Hizmet alım giderlerinin önceki yıla göre değişimi ile toplam gider içindeki oranının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.1-4",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "criterionId": "excel-expense-23.1",
+      "sheet": "Gider Analizi",
+      "row": 13,
+      "page": 1,
+      "order": 4,
+      "text": "İşletme giderlerinin önceki yıla göre değişimi ile toplam gider içindeki oranının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.1-5",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "criterionId": "excel-expense-23.1",
+      "sheet": "Gider Analizi",
+      "row": 14,
+      "page": 1,
+      "order": 5,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.1-6",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "criterionId": "excel-expense-23.1",
+      "sheet": "Gider Analizi",
+      "row": 15,
+      "page": 1,
+      "order": 6,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-expense-23.1-7",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.1",
+      "criterionId": "excel-expense-23.1",
+      "sheet": "Gider Analizi",
+      "row": 16,
+      "page": 1,
+      "order": 7,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-1",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 25,
+      "page": 1,
+      "order": 1,
+      "text": "Sağlık tesisinin medikal gaz giderlerinin ve tüketim miktarlarının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-2",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 26,
+      "page": 1,
+      "order": 2,
+      "text": "Sağlık tesisinin elektrik giderlerinin ve tüketim miktarlarının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-3",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 27,
+      "page": 1,
+      "order": 3,
+      "text": "Sağlık tesisinin su giderlerinin ve tüketim miktarlarının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-4",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 28,
+      "page": 1,
+      "order": 4,
+      "text": "Sağlık tesisinin yakıt giderlerinin ve tüketim miktarlarının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-5",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 29,
+      "page": 1,
+      "order": 5,
+      "text": "Sağlık tesisinin tehlikeli ve tıbbi atık giderlerinin ve tüketim miktarlarının analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-6",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 30,
+      "page": 1,
+      "order": 6,
+      "text": "Sağlık tesisinin haberleşme , kira vb. giderlerinin ve tüketim miktarlarının analizi yapılmalıış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-7",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 31,
+      "page": 1,
+      "order": 7,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.2-8",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 32,
+      "page": 1,
+      "order": 8,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-expense-23.2-9",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.2",
+      "criterionId": "excel-expense-23.2",
+      "sheet": "Gider Analizi",
+      "row": 33,
+      "page": 1,
+      "order": 9,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.3-1",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.3",
+      "criterionId": "excel-expense-23.3",
+      "sheet": "Gider Analizi",
+      "row": 57,
+      "page": 1,
+      "order": 1,
+      "text": "Personel nöbet, icap nöbeti ve fazla mesai ücretleri ile saatleri analiz edilmiş mi?"
+    },
+    {
+      "id": "excel-expense-23.3-2",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.3",
+      "criterionId": "excel-expense-23.3",
+      "sheet": "Gider Analizi",
+      "row": 58,
+      "page": 1,
+      "order": 2,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.3-3",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.3",
+      "criterionId": "excel-expense-23.3",
+      "sheet": "Gider Analizi",
+      "row": 59,
+      "page": 1,
+      "order": 3,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-expense-23.3-4",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.3",
+      "criterionId": "excel-expense-23.3",
+      "sheet": "Gider Analizi",
+      "row": 60,
+      "page": 1,
+      "order": 4,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.4-1",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "criterionId": "excel-expense-23.4",
+      "sheet": "Gider Analizi",
+      "row": 76,
+      "page": 1,
+      "order": 1,
+      "text": "Yatak başı ilaç ve tıbbi malzeme gideri analiz edilmiş mi?"
+    },
+    {
+      "id": "excel-expense-23.4-2",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "criterionId": "excel-expense-23.4",
+      "sheet": "Gider Analizi",
+      "row": 77,
+      "page": 1,
+      "order": 2,
+      "text": "Personel başı fazla mesai gideri analiz edilmiş mi?"
+    },
+    {
+      "id": "excel-expense-23.4-3",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "criterionId": "excel-expense-23.4",
+      "sheet": "Gider Analizi",
+      "row": 78,
+      "page": 1,
+      "order": 3,
+      "text": "Metrekare başına enerji gideri analiz edilmiş mi?"
+    },
+    {
+      "id": "excel-expense-23.4-4",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "criterionId": "excel-expense-23.4",
+      "sheet": "Gider Analizi",
+      "row": 79,
+      "page": 1,
+      "order": 4,
+      "text": "Yatılan gün başına tıbbi atık giderinin analizi yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.4-5",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "criterionId": "excel-expense-23.4",
+      "sheet": "Gider Analizi",
+      "row": 80,
+      "page": 1,
+      "order": 5,
+      "text": "Analiz sonuçlarını değerlendirmek üzere ilgili birim sorumlularının katılımıyla bir toplantı yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.4-6",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "criterionId": "excel-expense-23.4",
+      "sheet": "Gider Analizi",
+      "row": 81,
+      "page": 1,
+      "order": 6,
+      "text": "Uygunsuzluk tespit edilmiş mi?",
+      "answerMeaning": "finding-status",
+      "polarity": "status",
+      "rule": "Hayır tek başına uygunsuzluk değildir; bulgu varlığı ayrıca değerlendirilir."
+    },
+    {
+      "id": "excel-expense-23.4-7",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.4",
+      "criterionId": "excel-expense-23.4",
+      "sheet": "Gider Analizi",
+      "row": 82,
+      "page": 1,
+      "order": 7,
+      "text": "Uygunsuzluk tespit edilmiş ise ilgili alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.5-1",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.5",
+      "criterionId": "excel-expense-23.5",
+      "sheet": "Gider Analizi",
+      "row": 92,
+      "page": 1,
+      "order": 1,
+      "text": "Başhekim, ilgili yöneticiler ve sorumluların katılımıyla toplantılar yapılmış mı?"
+    },
+    {
+      "id": "excel-expense-23.5-2",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.5",
+      "criterionId": "excel-expense-23.5",
+      "sheet": "Gider Analizi",
+      "row": 93,
+      "page": 1,
+      "order": 2,
+      "text": "Sonraki ayın ilk 7 günü içinde, önceki 2 aya ait veriler analiz edilmiş mi?"
+    },
+    {
+      "id": "excel-expense-23.5-3",
+      "sourceId": "excel-expense",
+      "sourceName": "Gider Analizi · SDS.FR.16",
+      "code": "23.5",
+      "criterionId": "excel-expense-23.5",
+      "sheet": "Gider Analizi",
+      "row": 94,
+      "page": 1,
+      "order": 3,
+      "text": "Analiz sonuçlarına göre gerekli görülen alanlarda düzeltici ve iyileştirici faaliyetler (DİF) başlatılmış mı?"
+    }
+  ]
 }
