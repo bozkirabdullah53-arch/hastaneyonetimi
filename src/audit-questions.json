@@ -1,0 +1,12 @@
+{
+  "inventoryStatus": "source-counts-verified-question-texts-not-imported",
+  "totalExpected": 311,
+  "sources": [
+    { "id": "destek-kalite", "name": "Destek kalite.pdf", "count": 33, "imported": 0, "version": "Kaynak PDF; kapsam sayısı doğrulandı" },
+    { "id": "idari-mali-isler", "name": "İdari Mali İşler.pdf", "count": 132, "imported": 0, "version": "Kaynak PDF; kapsam sayısı doğrulandı" },
+    { "id": "saglik-bakim", "name": "Sağlık Bakım.pdf", "count": 81, "imported": 0, "version": "Kaynak PDF; kapsam sayısı doğrulandı" },
+    { "id": "excel-sds", "name": "Hastane_Gelir_Gider_Analiz_Sistemi (1).xlsm", "count": 65, "imported": 0, "version": "Kaynak Excel; kapsam sayısı doğrulandı" }
+  ],
+  "criteria": [],
+  "questions": []
+}
