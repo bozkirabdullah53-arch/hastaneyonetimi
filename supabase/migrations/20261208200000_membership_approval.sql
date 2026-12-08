@@ -32,8 +32,11 @@ create or replace function public.is_global_admin()
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from public.global_admins a
+    join auth.users u on u.id=a.user_id
     where a.user_id=auth.uid()
-      and lower(a.email)=lower(coalesce(auth.jwt()->>'email',''))
+      and lower(a.email)='abdullahbozkir@gmail.com'
+      and lower(u.email)=lower(a.email)
+      and u.email_confirmed_at is not null
       and coalesce(auth.jwt()->>'aal','aal1')='aal2'
   );
 $$;
@@ -82,7 +85,7 @@ $$;
 create or replace function public.bootstrap_global_admin()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if lower(new.email)='abdullahbozkir@gmail.com' then
+  if lower(new.email)='abdullahbozkir@gmail.com' and new.email_confirmed_at is not null then
     insert into public.global_admins(user_id,email)
     values(new.id,lower(new.email))
     on conflict(user_id) do update set email=excluded.email;
@@ -99,8 +102,27 @@ end;
 $$;
 
 drop trigger if exists auth_user_membership_bootstrap on auth.users;
-create trigger auth_user_membership_bootstrap after insert on auth.users
+create trigger auth_user_membership_bootstrap after insert or update of email_confirmed_at on auth.users
 for each row execute function public.bootstrap_global_admin();
+
+insert into public.global_admins(user_id,email)
+select id,lower(email) from auth.users
+where lower(email)='abdullahbozkir@gmail.com' and email_confirmed_at is not null
+on conflict(user_id) do update set email=excluded.email;
+
+insert into public.membership_requests(user_id,email,first_name,surname,status,reviewed_at,review_note)
+select u.id,lower(u.email),coalesce(u.raw_user_meta_data->>'first_name','Abdullah'),coalesce(u.raw_user_meta_data->>'surname','Bozkır'),'approved',now(),'Global yönetici seed hesabı'
+from auth.users u
+where lower(u.email)='abdullahbozkir@gmail.com' and u.email_confirmed_at is not null
+on conflict(user_id) do update set status='approved',reviewed_at=now(),review_note='Global yönetici seed hesabı';
+
+insert into public.membership_requests(user_id,email,first_name,surname,status)
+select u.id,lower(u.email),trim(coalesce(u.raw_user_meta_data->>'first_name','')),trim(coalesce(u.raw_user_meta_data->>'surname','')),'pending'
+from auth.users u
+where lower(u.email)<>'abdullahbozkir@gmail.com'
+  and not exists(select 1 from public.membership_requests r where r.user_id=u.id)
+  and length(trim(coalesce(u.raw_user_meta_data->>'first_name',''))) between 1 and 80
+  and length(trim(coalesce(u.raw_user_meta_data->>'surname',''))) between 1 and 100;
 
 create table if not exists public.financial_records (
   id uuid primary key default gen_random_uuid(),

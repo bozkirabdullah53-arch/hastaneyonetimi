@@ -27,7 +27,20 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Report secure backend configuration
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_ANON_KEY" ]; then
+            echo "Supabase client configuration is available for the static build."
+          else
+            echo "::warning::Supabase secrets are not configured. Production stays safely locked and membership applications remain disabled."
+          fi
       - name: Build static application
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

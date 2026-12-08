@@ -16,9 +16,10 @@ const requirements = [
   ['No hard deletion of financial records', /financial records cannot be deleted; void them with a reason/i],
   ['Reasoned record void RPC', /function public\.void_financial_record[\s\S]*?void_reason=trim\(reason\)/i],
   ['Membership approval required to create a workspace', /create_private_workspace[\s\S]*?current_membership_status\(\) <> 'approved'/i],
-  ['Pending membership requests are created at auth signup', /create or replace function public\.bootstrap_global_admin\(\)[\s\S]*?membership_requests[\s\S]*?'pending'[\s\S]*?create trigger auth_user_membership_bootstrap after insert on auth\.users/i],
+  ['Pending membership requests are created at auth signup', /create or replace function public\.bootstrap_global_admin\(\)[\s\S]*?membership_requests[\s\S]*?'pending'[\s\S]*?create trigger auth_user_membership_bootstrap after insert or update of email_confirmed_at on auth\.users/i],
   ['Global approval RPC is server-authorized', /function public\.review_membership_request[\s\S]*?not public\.is_global_admin\(\)/i],
   ['Global administrator account is pinned server-side', /lower\(new\.email\)='abdullahbozkir@gmail\.com'/i],
+  ['Global administrator requires verified Auth email', /u\.email_confirmed_at is not null/i],
   ['Pending members cannot access financial records', /create policy financial_records_owner_all[\s\S]*?current_membership_status\(\)='approved'/i],
   ['Auth bootstrap has a defined owner', /create or replace function public\.bootstrap_global_admin\(\)[\s\S]*?security definer/i],
 ]
