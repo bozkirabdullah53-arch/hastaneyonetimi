@@ -18,10 +18,10 @@ const accessSecret = process.env.ACCESS_TOKEN_SECRET
 const encryptionKey = Buffer.from(process.env.TOTP_ENCRYPTION_KEY || '', 'base64')
 const globalAdminEmail = (process.env.GLOBAL_ADMIN_EMAIL || 'abdullahbozkir@gmail.com').trim().toLowerCase()
 const webOrigin = process.env.WEB_ORIGIN
-const mailer = process.env.SMTP_HOST ? nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } }) : null
+const mailer = process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASSWORD ? nodemailer.createTransport({ host: process.env.SMTP_HOST, port: Number(process.env.SMTP_PORT || 587), secure: process.env.SMTP_SECURE === 'true', auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } }) : null
 
-if (!process.env.DATABASE_URL || !accessSecret || accessSecret.length < 48 || encryptionKey.length !== 32 || !webOrigin || !mailer) {
-  throw new Error('DATABASE_URL, 48+ char ACCESS_TOKEN_SECRET, 32-byte base64 TOTP_ENCRYPTION_KEY, WEB_ORIGIN and SMTP settings are required.')
+if (!process.env.DATABASE_URL || !accessSecret || accessSecret.length < 48 || encryptionKey.length !== 32 || !webOrigin) {
+  throw new Error('DATABASE_URL, 48+ char ACCESS_TOKEN_SECRET, 32-byte base64 TOTP_ENCRYPTION_KEY and WEB_ORIGIN are required.')
 }
 
 await app.register(helmet, { contentSecurityPolicy: false, crossOriginResourcePolicy: { policy: 'cross-origin' } })
@@ -87,6 +87,7 @@ async function withWorkspace(request, reply, handler) {
 
 await app.register(async api => {
   api.post('/auth/register', { config: { rateLimit: { max: 5, timeWindow: '15 minutes' } } }, async (request, reply) => {
+    if(!mailer)return reply.code(503).send({error:'membership_email_not_configured'})
     requireFields(request.body, ['email','password','firstName','surname'])
     const { email, password, firstName, surname } = request.body
     const normalizedEmail = email.trim().toLowerCase()
@@ -166,7 +167,7 @@ await app.register(async api => {
   api.get('/me', { preHandler:authenticate }, async request=>{const r=await pool.query('select id,email,first_name,surname,status from users where id=$1',[request.auth.sub]);const user=r.rows[0];return {id:user.id,email:user.email,firstName:user.first_name,surname:user.surname,status:user.status,globalAdmin:await isGlobalAdmin(request.auth.sub)}})
 
   api.get('/admin/membership-requests',{preHandler:authenticate},async(request,reply)=>{if(!await isGlobalAdmin(request.auth.sub))return reply.code(403).send({error:'global_admin_required'});const result=await pool.query("select id,email,first_name,surname,requested_at from users where status='pending' and email_verified_at is not null order by requested_at");return result.rows})
-  api.post('/admin/membership-requests/:id/review',{preHandler:authenticate},async(request,reply)=>{if(!await isGlobalAdmin(request.auth.sub))return reply.code(403).send({error:'global_admin_required'});if(!['approved','rejected','suspended'].includes(request.body?.decision))return reply.code(400).send({error:'invalid_decision'});const result=await pool.query('update users set status=$2,reviewed_at=now(),reviewed_by=$3,review_note=$4 where id=$1 and status=\'pending\' and email_verified_at is not null returning id,email,status,reviewed_at,reviewed_by',[request.params.id,request.body.decision,request.auth.sub,request.body.note||null]);if(!result.rowCount)return reply.code(404).send({error:'request_not_found'});return result.rows[0]})
+  api.post('/admin/membership-requests/:id/review',{preHandler:authenticate},async(request,reply)=>{if(!await isGlobalAdmin(request.auth.sub))return reply.code(403).send({error:'global_admin_required'});if(!['approved','rejected','suspended'].includes(request.body?.decision))return reply.code(400).send({error:'invalid_decision'});const result=await pool.query('select * from review_membership_request($1,$2,$3,$4)',[request.params.id,request.body.decision,request.body.note||null,request.auth.sub]);if(!result.rowCount)return reply.code(404).send({error:'request_not_found'});return result.rows[0]})
 
   api.post('/workspaces',{preHandler:authenticate},async(request,reply)=>{requireFields(request.body,['name','institutionType']);const {name,institutionType,fiscalYear}=request.body;if(!Number.isInteger(Number(fiscalYear))||Number(fiscalYear)<2000||Number(fiscalYear)>2200)return reply.code(400).send({error:'invalid_fiscal_year'});const client=await pool.connect();try{await client.query('begin');const w=await client.query('insert into workspaces(name,institution_type,fiscal_year,created_by) values($1,$2,$3,$4) returning id,name,institution_type,fiscal_year',[name.trim(),institutionType,Number(fiscalYear),request.auth.sub]);await client.query('insert into workspace_members(workspace_id,user_id,role) values($1,$2,\'owner\')',[w.rows[0].id,request.auth.sub]);await client.query('commit');return reply.code(201).send(w.rows[0])}catch(error){await client.query('rollback');throw error}finally{client.release()}})
   api.get('/workspaces',{preHandler:authenticate},async request=>(await pool.query('select w.id,w.name,w.institution_type,w.fiscal_year,m.role from workspaces w join workspace_members m on m.workspace_id=w.id where m.user_id=$1 order by w.created_at',[request.auth.sub])).rows)
@@ -176,6 +177,7 @@ await app.register(async api => {
   api.post('/workspaces/:workspaceId/financial-records/:id/void',{preHandler:authenticate},(request,reply)=>{request.headers['x-workspace-id']=request.params.workspaceId;return withWorkspace(request,reply,async(req,res)=>{if(typeof req.body?.reason!=='string'||req.body.reason.trim().length<5)return res.code(400).send({error:'void_reason_required'});const client=await pool.connect();try{await client.query('begin');const result=await client.query("update financial_records set status='voided',void_reason=$3,voided_at=now(),updated_at=now() where id=$1 and workspace_id=$2 and status<>'closed' and voided_at is null returning id",[req.params.id,req.workspace.id,req.body.reason.trim()]);if(!result.rowCount){await client.query('rollback');return res.code(404).send({error:'record_not_found_or_closed'})}await client.query('commit');return {ok:true}}catch(error){await client.query('rollback');throw error}finally{client.release()}})})
 
   api.get('/health',async()=>{await pool.query('select 1');return {status:'ok'}})
+  api.get('/public/config',async()=>({membershipRegistrationEnabled:Boolean(mailer),mfa:'totp',globalAdminEmail:globalAdminEmail}))
 }, { prefix: '/api' })
 
 app.setErrorHandler((error,request,reply)=>{request.log.error({err:error,requestId:request.id,route:request.routeOptions?.url},'request failed');const status=error.statusCode&&error.statusCode<500?error.statusCode:500;reply.code(status).send({error:status===500?'internal_server_error':error.message,requestId:request.id})})

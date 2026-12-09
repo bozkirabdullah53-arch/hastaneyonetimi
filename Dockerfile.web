@@ -4,8 +4,10 @@ COPY package*.json ./
 RUN npm ci
 COPY . .
 ARG VITE_API_BASE_URL=
+ARG VITE_API_CONFIGURED=false
 ARG VITE_BASE_PATH=/
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ENV VITE_API_CONFIGURED=$VITE_API_CONFIGURED
 RUN npm run validate:inventory && npm run test:private-api && npx vite build --base="$VITE_BASE_PATH"
 
 FROM nginx:1.27-alpine

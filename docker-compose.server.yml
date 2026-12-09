@@ -37,14 +37,14 @@ services:
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?Set TOTP_ENCRYPTION_KEY}
       GLOBAL_ADMIN_EMAIL: abdullahbozkir@gmail.com
       WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN}
-      SMTP_HOST: ${SMTP_HOST:?Set SMTP_HOST}
+      SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_USER: ${SMTP_USER:?Set SMTP_USER}
-      SMTP_PASSWORD: ${SMTP_PASSWORD:?Set SMTP_PASSWORD}
-      SMTP_FROM: ${SMTP_FROM:?Set SMTP_FROM}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
     expose: ["8080"]
-    networks: [hospital-internal, isg-suite_default]
+    networks: [hospital-internal, hospital-egress]
     depends_on:
       hospital-db:
         condition: service_healthy
@@ -64,15 +64,19 @@ services:
       dockerfile: Dockerfile.web
       args:
         VITE_API_BASE_URL: ""
+        VITE_API_CONFIGURED: "true"
         VITE_BASE_PATH: "/"
     restart: unless-stopped
-    expose: ["80"]
-    networks: [isg-suite_default]
+    volumes:
+      - ./certs:/run/certs:ro
+    ports: ["8443:443"]
+    ports: ["8443:443"]
+    networks: [hospital-internal]
     depends_on:
       hospital-api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/healthz"]
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/healthz"]
       interval: 20s
       timeout: 5s
       retries: 5
@@ -83,8 +87,8 @@ services:
 networks:
   hospital-internal:
     internal: true
-  isg-suite_default:
-    external: true
+  hospital-egress:
+    driver: bridge
 
 volumes:
   hospital_pgdata:

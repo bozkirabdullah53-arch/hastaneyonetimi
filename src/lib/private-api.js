@@ -1,4 +1,4 @@
-const configured = Boolean(import.meta.env.VITE_API_BASE_URL)
+const configured = import.meta.env.VITE_API_CONFIGURED === 'true' || Boolean(import.meta.env.VITE_API_BASE_URL)
 const base = configured ? `${import.meta.env.VITE_API_BASE_URL.replace(/\/$/,'')}/api` : '/api'
 let accessToken = sessionStorage.getItem('hm_access_token')
 let currentUser = JSON.parse(sessionStorage.getItem('hm_user') || 'null')
@@ -11,6 +11,7 @@ async function refresh(){const data=await request('/auth/refresh',{auth:false,me
 
 export const privateApiConfigured=configured
 export function messageFor(error){if(error.code==='membership_pending')return 'E-posta doğrulandı. Üyelik global yönetici onayını bekliyor.';if(error.code==='membership_not_approved')return 'Üyeliğiniz onaylı değil veya askıya alınmış.';if(error.code==='email_not_verified')return 'Önce e-postanıza gönderilen doğrulama bağlantısını açın.';if(error.code==='invalid_credentials')return 'E-posta veya parola doğru değil.';return error.message||'İşlem tamamlanamadı.'}
+export async function getPublicConfig(){return request('/public/config',{auth:false})}
 export function getApiSession(){return {accessToken,user:currentUser}}
 export function subscribeApiSession(listener){listeners.add(listener);return()=>listeners.delete(listener)}
 export async function registerMembership({email,password,firstName,surname}){return request('/auth/register',{auth:false,method:'POST',body:{email,password,firstName,surname}})}

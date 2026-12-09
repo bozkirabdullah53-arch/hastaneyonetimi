@@ -19,4 +19,5 @@ grant select,insert,update on financial_records to :"runtime_user";
 grant select,insert,update on budgets,audit_runs,audit_answers,findings to :"runtime_user";
 grant select,insert on record_revisions to :"runtime_user";
 grant usage,select on all sequences in schema public to :"runtime_user";
+grant execute on function review_membership_request(uuid,text,text,uuid) to :"runtime_user";
 SQL

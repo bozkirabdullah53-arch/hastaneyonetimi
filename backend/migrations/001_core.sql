@@ -60,7 +60,7 @@ create table if not exists membership_events (
 revoke update,delete on membership_events from public;
 
 create or replace function record_membership_event()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 declare event_action text;
 begin
   if tg_op='INSERT' then
@@ -211,7 +211,7 @@ create table if not exists record_revisions (
 revoke update,delete on record_revisions from public;
 
 create or replace function record_financial_revision()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin
   insert into record_revisions(workspace_id,entity_type,entity_id,operation,actor_id,before_state,after_state)
   values(coalesce(new.workspace_id,old.workspace_id),'financial_records',coalesce(new.id,old.id),
@@ -249,8 +249,28 @@ drop trigger if exists audit_runs_guard on audit_runs;
 create trigger audit_runs_guard before update or delete on audit_runs for each row execute function prevent_closed_audit_mutation();
 
 create or replace function prevent_revision_mutation()
-returns trigger language plpgsql as $$
+returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
 begin raise exception 'revision history is append-only'; end;
 $$;
 drop trigger if exists revisions_no_mutation on record_revisions;
 create trigger revisions_no_mutation before update or delete on record_revisions for each row execute function prevent_revision_mutation();
+
+create or replace function review_membership_request(target_user uuid, decision text, note text, reviewer uuid)
+returns table(id uuid,email text,status text,reviewed_at timestamptz,reviewed_by uuid)
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if decision not in ('approved','rejected','suspended') then raise exception 'invalid decision'; end if;
+  if not exists(select 1 from global_admins g join users u on u.id=g.user_id where g.user_id=reviewer and g.email='abdullahbozkir@gmail.com' and u.email=g.email and u.email_verified_at is not null and u.status='approved') then
+    raise exception 'global administrator required' using errcode='42501';
+  end if;
+  return query update users u set status=decision,reviewed_at=now(),reviewed_by=reviewer,review_note=nullif(trim(note),'')
+    where u.id=target_user and u.status='pending' and u.email_verified_at is not null
+    returning u.id,u.email,u.status,u.reviewed_at,u.reviewed_by;
+  if not found then raise exception 'membership request not found'; end if;
+end;
+$$;
+
+revoke all on function record_membership_event() from public;
+revoke all on function record_financial_revision() from public;
+revoke all on function prevent_revision_mutation() from public;
+revoke all on function review_membership_request(uuid,text,text,uuid) from public;
