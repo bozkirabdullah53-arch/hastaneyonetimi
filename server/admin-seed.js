@@ -1,8 +1,9 @@
 import { Pool } from 'pg'
 
 const email=(process.env.GLOBAL_ADMIN_EMAIL||'').trim().toLowerCase()
-const pool=new Pool({connectionString:process.env.DATABASE_URL,ssl:process.env.DATABASE_SSL==='true'?{rejectUnauthorized:true}:undefined})
+const pool=new Pool({connectionString:process.env.ADMIN_BOOTSTRAP_DATABASE_URL,ssl:process.env.DATABASE_SSL==='true'?{rejectUnauthorized:true}:undefined})
 try {
+  if(!process.env.ADMIN_BOOTSTRAP_DATABASE_URL)throw new Error('Use the private database-owner connection only for this one-time bootstrap.')
   if(email!=='abdullahbozkir@gmail.com')throw new Error('Configured global admin must be abdullahbozkir@gmail.com')
   const result=await pool.query("select id,status,email_verified_at from users where email=$1",[email])
   if(!result.rowCount)throw new Error('Create the global-admin account with the normal membership flow first.')

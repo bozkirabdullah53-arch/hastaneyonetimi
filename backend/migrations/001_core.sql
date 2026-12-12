@@ -27,6 +27,11 @@ create table if not exists global_admins (
   created_at timestamptz not null default now()
 );
 
+insert into global_admins(user_id,email)
+select id,lower(email) from users
+where lower(email)='abdullahbozkir@gmail.com' and email_verified_at is not null and status='approved'
+on conflict(user_id) do nothing;
+
 create table if not exists auth_challenges (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references users(id) on delete cascade,
@@ -60,7 +65,7 @@ create table if not exists membership_events (
 revoke update,delete on membership_events from public;
 
 create or replace function record_membership_event()
-returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 declare event_action text;
 begin
   if tg_op='INSERT' then
@@ -211,7 +216,7 @@ create table if not exists record_revisions (
 revoke update,delete on record_revisions from public;
 
 create or replace function record_financial_revision()
-returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   insert into record_revisions(workspace_id,entity_type,entity_id,operation,actor_id,before_state,after_state)
   values(coalesce(new.workspace_id,old.workspace_id),'financial_records',coalesce(new.id,old.id),
@@ -229,6 +234,7 @@ returns trigger language plpgsql as $$
 begin
   if tg_op='DELETE' then raise exception 'financial records cannot be deleted; use reasoned void'; end if;
   if old.status='closed' then raise exception 'closed records are immutable'; end if;
+  if old.voided_at is not null then raise exception 'voided records are immutable'; end if;
   if new.workspace_id<>old.workspace_id or new.created_by<>old.created_by or new.created_at<>old.created_at then raise exception 'record identity is immutable'; end if;
   if old.voided_at is not null and new.voided_at is distinct from old.voided_at then raise exception 'voided records are immutable'; end if;
   return new;
@@ -249,7 +255,7 @@ drop trigger if exists audit_runs_guard on audit_runs;
 create trigger audit_runs_guard before update or delete on audit_runs for each row execute function prevent_closed_audit_mutation();
 
 create or replace function prevent_revision_mutation()
-returns trigger language plpgsql security definer set search_path = public, pg_temp as $$
+returns trigger language plpgsql security definer set search_path = pg_catalog, public as $$
 begin raise exception 'revision history is append-only'; end;
 $$;
 drop trigger if exists revisions_no_mutation on record_revisions;
@@ -257,7 +263,7 @@ create trigger revisions_no_mutation before update or delete on record_revisions
 
 create or replace function review_membership_request(target_user uuid, decision text, note text, reviewer uuid)
 returns table(id uuid,email text,status text,reviewed_at timestamptz,reviewed_by uuid)
-language plpgsql security definer set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = pg_catalog, public as $$
 begin
   if decision not in ('approved','rejected','suspended') then raise exception 'invalid decision'; end if;
   if not exists(select 1 from global_admins g join users u on u.id=g.user_id where g.user_id=reviewer and g.email='abdullahbozkir@gmail.com' and u.email=g.email and u.email_verified_at is not null and u.status='approved') then

@@ -1,244 +1,2629 @@
-import React, { lazy, Suspense, useEffect, useState } from 'react'
+import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, Building2, CalendarDays, ChevronDown, ClipboardCheck, Database, FileText, LayoutDashboard, Menu, Plus, Search, Settings, ShieldCheck, Upload, WalletCards, X, CheckCircle2, AlertTriangle, Trash2 } from 'lucide-react'
+import {
+  Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, Building2, ChevronDown,
+  ClipboardCheck, Database, Download, Edit3, FileSpreadsheet, FileText, LayoutDashboard,
+  Lock, Menu, Moon, Plus, Printer, Search, Settings, ShieldCheck, Smartphone, Sun, Upload,
+  WalletCards, X, CheckCircle2, AlertTriangle, Trash2, Users,
+} from 'lucide-react'
+import * as XLSX from 'xlsx'
 import './styles.css'
 
 import auditQuestionData from './audit-questions.json'
-import { createWorkspace, getApiSession, listFinancialRecords, logout as apiLogout, privateApiConfigured, subscribeApiSession, listMembershipRequests, reviewMembershipRequest, insertFinancialRecord, apiMe, listWorkspaces, voidFinancialRecord } from './lib/private-api'
-import { messageFor } from './lib/private-api'
+import { auditSummary, questionsForRun } from './lib/audit-model'
+import { parseCsv, parseMoney } from './lib/csv'
+import { CategoryDonut, ComplianceGauge, InteractiveTrendChart } from './components/Charts'
+import {
+  exportAllAuditsExcel, exportAuditExcel, exportBudgetExcel, exportExecutivePdf,
+  exportFinanceAndBudgetExcel, exportFinancialExcel, exportFullWorkspaceExcel,
+} from './lib/exporters'
+import {
+  apiMe, bulkDeleteAudits, closeAudit, createAudit, createBudget, createWorkspace, deleteAudit, deleteBudget, exportWorkspaceData,
+  getApiSession, getAuditDetails, importFinancialRecords, insertFinancialRecord, listAdminUserLogins, listAdminUsers, listAudits, listBudgets,
+  listFinancialRecords, listWorkspaces, logout as apiLogout,
+  messageFor, recheckFinding, saveAuditAnswer, setAdminUserStatus, subscribeApiSession, updateFinancialRecord,
+  updateWorkspace, voidFinancialRecord, listPersonnel, addPersonnel, addPersonnelBulk, listStaffAssignments, assignStaffDuty, issueStaffTemporaryPassword,
+} from './lib/private-api'
 
-const AuthGate = lazy(()=>import('./components/AuthGate').then(module=>({default:module.AuthGate})))
-const MembershipGate = lazy(()=>import('./components/AuthGate').then(module=>({default:module.MembershipStatus})))
+const AuthGate = lazy(() => import('./components/AuthGate').then(m => ({ default: m.AuthGate })))
+const MembershipGate = lazy(() => import('./components/AuthGate').then(m => ({ default: m.MembershipStatus })))
 
 const navItems = [
-  ['Özet', LayoutDashboard], ['Veri Merkezi', Database], ['Gelir-Gider', WalletCards], ['Bütçe', BarChart3], ['Denetim ve Kalite', ClipboardCheck], ['Raporlar', FileText], ['Odam ve Ayarlar', Settings]
+  ['Özet', LayoutDashboard],
+  ['Gelir-Gider', WalletCards],
+  ['Denetim ve Kalite', ClipboardCheck],
+  ['Raporlar', FileText],
+  ['Bütçe', BarChart3],
+  ['Ayarlar', Settings],
 ]
-const incomeCategories = ['Nakit (ücretli hasta)', 'Günübirlik', 'Acil poliklinik', 'Uzman aile hekimliği', 'Sigara bıraktırma', 'Evde sağlık', 'Dahiliye polikliniği', 'İlaç geliri', 'Tıbbi malzeme geliri', 'Tahsilat', 'Avans', 'Diğer']
-const expenseCategories = ['Elektrik', 'Su', 'Yakıt (doğalgaz)', 'Medikal gaz', 'Bakım onarım', 'Tehlikeli ve tıbbi atık', 'Laboratuvar hizmet alımları', 'Personel', 'Tıbbi sarf', 'İlaç', 'Laboratuvar', 'Hizmet alımı', 'Kira', 'Haberleşme', 'Nöbet / icap / fazla mesai', 'Finansman', 'Yatırım harcaması', 'Amortisman', 'Diğer']
-const monthNames = ['ocak','şubat','mart','nisan','mayıs','haziran','temmuz','ağustos','eylül','ekim','kasım','aralık']
-const periodDate = label => { const [month,year]=label.toLocaleLowerCase('tr-TR').split(' '); return {monthYear:Number(year),monthNumber:monthNames.indexOf(month)+1} }
+
+const incomeCategories = [
+  'Nakit (ücretli hasta)', 'Günübirlik', 'Acil poliklinik', 'Uzman aile hekimliği',
+  'Sigara bıraktırma', 'Evde sağlık', 'Dahiliye polikliniği', 'İlaç geliri',
+  'Tıbbi malzeme geliri', 'Tahsilat', 'Avans', 'Diğer',
+]
+
+const expenseCategories = [
+  'Elektrik', 'Su', 'Yakıt (doğalgaz)', 'Medikal gaz', 'Bakım onarım',
+  'Tehlikeli ve tıbbi atık', 'Laboratuvar hizmet alımları', 'Personel', 'Tıbbi sarf',
+  'İlaç', 'Laboratuvar', 'Hizmet alımı', 'Kira', 'Haberleşme',
+  'Nöbet / icap / fazla mesai', 'Finansman', 'Yatırım harcaması', 'Amortisman', 'Diğer',
+]
+
+const MONTH_LABELS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık']
+const MONTH_KEYS = MONTH_LABELS.map(m => m.toLocaleLowerCase('tr-TR'))
+
+function getMonthsForYear(year) {
+  const y = Number(year) || new Date().getFullYear()
+  return MONTH_LABELS.map(m => `${m} ${y}`)
+}
+
+function isoToMonthLabel(iso) {
+  if (!iso) return ''
+  const match = String(iso).match(/^(\d{4})-(\d{2})/)
+  if (!match) return String(iso)
+  const y = Number(match[1])
+  const m = Number(match[2])
+  if (m < 1 || m > 12) return String(iso)
+  return `${MONTH_LABELS[m - 1]} ${y}`
+}
+
+function monthLabelToIso(label, fallbackYear = new Date().getFullYear()) {
+  const raw = String(label || '').trim()
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return `${raw.slice(0, 7)}-01`
+  if (/^\d{4}-\d{2}$/.test(raw)) return `${raw}-01`
+  const dotMatch = raw.match(/^(\d{1,2})[./-](\d{4})$/)
+  if (dotMatch) {
+    const m = Number(dotMatch[1])
+    if (m >= 1 && m <= 12) return `${dotMatch[2]}-${String(m).padStart(2, '0')}-01`
+  }
+  const parts = raw.toLocaleLowerCase('tr-TR').split(/\s+/)
+  const monthIdx = MONTH_KEYS.indexOf(parts[0])
+  const year = Number(parts[1]) || Number(fallbackYear)
+  if (monthIdx >= 0 && year >= 2000 && year <= 2200) {
+    return `${year}-${String(monthIdx + 1).padStart(2, '0')}-01`
+  }
+  return null
+}
+
+function getAllowedMonths(range, fiscalYear, monthIndex) {
+  const y = Number(fiscalYear) || new Date().getFullYear()
+  const idx = Math.max(0, Math.min(11, Number(monthIndex) || 0))
+  if (range === 'Aylık') return [`${MONTH_LABELS[idx]} ${y}`]
+  if (range === '3 Aylık') {
+    const qStart = Math.floor(idx / 3) * 3
+    return [0, 1, 2].map(offset => `${MONTH_LABELS[qStart + offset]} ${y}`)
+  }
+  if (range === '6 Aylık') {
+    const hStart = idx < 6 ? 0 : 6
+    return [0, 1, 2, 3, 4, 5].map(offset => `${MONTH_LABELS[hStart + offset]} ${y}`)
+  }
+  return getMonthsForYear(y)
+}
+
+function getPeriodHeading(range, fiscalYear, monthIndex) {
+  const allowed = getAllowedMonths(range, fiscalYear, monthIndex)
+  if (range === 'Yıllık') return `${fiscalYear} mali yılı`
+  if (allowed.length === 1) return allowed[0]
+  return `${allowed[0].split(' ')[0]} - ${allowed[allowed.length - 1]}`
+}
+
+function mapRemoteRecord(record) {
+  return {
+    id: record.id,
+    kind: record.event_type,
+    category: record.category,
+    amount: Number(record.amount),
+    month: isoToMonthLabel(record.period_month),
+    periodMonth: record.period_month,
+    unit: record.unit_name,
+    measurementBasis: record.measurement_basis || 'accrual',
+    source: record.source_reference || 'Manuel giriş',
+    status: record.status || 'draft',
+    updatedAt: record.updated_at || record.created_at,
+  }
+}
+
+function mapRemoteBudget(budget) {
+  return {
+    id: budget.id,
+    category: budget.category,
+    amount: Number(budget.amount),
+    month: isoToMonthLabel(budget.period_month),
+    periodMonth: budget.period_month,
+  }
+}
 
 function App() {
   const [session, setSession] = useState(null)
   const [sessionChecked, setSessionChecked] = useState(false)
-  const [demo, setDemo] = useState(false)
+  const [theme, setTheme] = useState(() => localStorage.getItem('hm_theme') || 'light')
+
+  useEffect(() => subscribeApiSession(next => setSession(next.accessToken && next.user ? next : null)), [])
+
   useEffect(() => {
-    if (demo) { setSessionChecked(true); return }
-    const saved=getApiSession()
-    let active=true
-    if(saved.accessToken&&saved.user){apiMe().then(()=>{if(active)setSession(saved)}).catch(()=>{if(active){apiLogout().catch(()=>{});setSession(null)}}).finally(()=>{if(active)setSessionChecked(true)})}
-    else setSessionChecked(true)
-    return () => {active=false}
-  }, [demo])
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('hm_theme', theme)
+  }, [theme])
+
+  useEffect(() => {
+    const saved = getApiSession()
+    let active = true
+    if (saved.accessToken && saved.user) {
+      apiMe()
+        .then(me => {
+          if (active) setSession({ ...saved, user: { ...saved.user, ...me } })
+        })
+        .catch(() => {
+          if (active) {
+            apiLogout().catch(() => {})
+            setSession(null)
+          }
+        })
+        .finally(() => { if (active) setSessionChecked(true) })
+    } else {
+      setSessionChecked(true)
+    }
+    return () => { active = false }
+  }, [])
+
+  const handleSignOut = async () => {
+    try { await apiLogout() } catch { /* ignore */ }
+    setSession(null)
+  }
+
+  const toggleTheme = () => setTheme(t => (t === 'dark' ? 'light' : 'dark'))
+
   if (!sessionChecked) return <div className="auth-loading">Güvenli oturum kontrol ediliyor…</div>
-  if (!session) return <Suspense fallback={<div className="auth-loading">Giriş ekranı yükleniyor…</div>}><AuthGate onAuthenticated={setSession} /></Suspense>
-  return <Suspense fallback={<div className="auth-loading">Üyelik durumu yükleniyor…</div>}><PrivateMembershipRouter session={session} onSignOut={async()=>{await apiLogout();setSession(null)}}/></Suspense>
+  if (!session) {
+    return (
+      <Suspense fallback={<div className="auth-loading">Giriş ekranı yükleniyor…</div>}>
+        <AuthGate onAuthenticated={setSession} />
+      </Suspense>
+    )
+  }
+  return (
+    <Suspense fallback={<div className="auth-loading">Üyelik durumu yükleniyor…</div>}>
+      <PrivateMembershipRouter session={session} onSignOut={handleSignOut} theme={theme} toggleTheme={toggleTheme} />
+    </Suspense>
+  )
 }
 
-function PrivateMembershipRouter({session,onSignOut}){const [state,setState]=useState({loading:true,status:null,requests:[],error:'',admin:false,user:null});useEffect(()=>{let active=true;(async()=>{try{const me=await apiMe();if(me.globalAdmin){const requests=await listMembershipRequests();if(active)setState({loading:false,status:'approved',requests,error:'',admin:true,user:me})}else if(active)setState({loading:false,status:me.status,requests:[],error:'',admin:false,user:me})}catch(error){if(active)setState({loading:false,status:null,requests:[],error:messageFor(error),admin:false})}})();return()=>{active=false}},[]);const decide=async(userId,decision)=>{try{await reviewMembershipRequest(userId,decision);setState(s=>({...s,requests:s.requests.filter(item=>item.id!==userId)}))}catch(error){setState(s=>({...s,error:messageFor(error)}))}};if(state.loading)return <div className="auth-loading">Üyelik durumu doğrulanıyor…</div>;if(state.error)return <div className="auth-screen"><section className="auth-card"><div className="auth-message warning">Güvenli erişim doğrulanamadı: {state.error}</div><button className="auth-switch" onClick={onSignOut}>Çıkış yap</button></section></div>;if(state.admin)return <div className="auth-screen"><section className="auth-card membership-card"><div className="auth-brand"><span><ShieldCheck size={20}/></span><div><b>Global yönetici</b><small>ÜYELİK ONAYLARI</small></div></div><h1>Bekleyen başvurular</h1>{state.requests.length?state.requests.map(item=><div className="membership-request" key={item.id}><div><b>{item.first_name} {item.surname}</b><span>{item.email}</span><small>{new Date(item.requested_at).toLocaleString('tr-TR')}</small></div><button onClick={()=>decide(item.id,'approved')}>Onayla</button><button className="reject" onClick={()=>decide(item.id,'rejected')}>Reddet</button></div>):<p className="empty-memberships">Bekleyen başvuru yok.</p>}{state.error&&<div className="auth-message warning">{state.error}</div>}<button className="auth-switch" onClick={onSignOut}>Güvenli çıkış yap</button></section></div>;if(state.status!=='approved')return <MembershipGate user={state.user} status={state.status||'pending'} onSignOut={onSignOut}/>;return <AppShell session={session} />}
+function PrivateMembershipRouter({ session, onSignOut, theme, toggleTheme }) {
+  const [state, setState] = useState({ loading: true, status: null, users: [], error: '', admin: false, user: null })
+  const [showAdminPanel, setShowAdminPanel] = useState(true)
+  const [busyId, setBusyId] = useState(null)
+  const [expandedUserId, setExpandedUserId] = useState(null)
+  const [userLogins, setUserLogins] = useState({})
 
-function AppShell({ session, demo = false }) {
-  const [active, setActive] = useState('Özet')
-  const [period, setPeriod] = useState('Ocak 2026')
+  const refreshUsers = async () => {
+    try {
+      const users = await listAdminUsers()
+      setState(s => ({ ...s, users, error: '' }))
+    } catch (error) {
+      setState(s => ({ ...s, error: messageFor(error) }))
+    }
+  }
+
+  useEffect(() => {
+    let active = true
+    ;(async () => {
+      try {
+        const me = await apiMe()
+        if (me.globalAdmin) {
+          const users = await listAdminUsers()
+          if (active) setState({ loading: false, status: 'approved', users, error: '', admin: true, user: me })
+        } else if (active) {
+          setState({ loading: false, status: me.status, users: [], error: '', admin: false, user: me })
+        }
+      } catch (error) {
+        if (active) setState({ loading: false, status: null, users: [], error: messageFor(error), admin: false, user: null })
+      }
+    })()
+    return () => { active = false }
+  }, [])
+
+  const toggleUserStatus = async (userId, nextStatus) => {
+    setBusyId(userId)
+    try {
+      const updated = await setAdminUserStatus(userId, nextStatus)
+      setState(s => ({
+        ...s,
+        users: s.users.map(item => (item.id === userId ? { ...item, status: updated.status } : item)),
+        error: '',
+      }))
+    } catch (error) {
+      setState(s => ({ ...s, error: messageFor(error) }))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const handleToggleLogins = async userId => {
+    if (expandedUserId === userId) {
+      setExpandedUserId(null)
+      return
+    }
+    setExpandedUserId(userId)
+    try {
+      const rows = await listAdminUserLogins(userId)
+      setUserLogins(prev => ({ ...prev, [userId]: rows }))
+    } catch (error) {
+      setState(s => ({ ...s, error: messageFor(error) }))
+    }
+  }
+
+  if (state.loading) return <div className="auth-loading">Üyelik durumu doğrulanıyor…</div>
+  if (state.error && !state.user) {
+    return (
+      <div className="auth-screen">
+        <section className="auth-card">
+          <div className="auth-message warning">Güvenli erişim doğrulanamadı: {state.error}</div>
+          <button className="auth-switch" onClick={onSignOut}>Çıkış yap</button>
+        </section>
+      </div>
+    )
+  }
+
+  if (state.admin && showAdminPanel) {
+    const activeCount = state.users.filter(u => u.status === 'approved').length
+    const passiveCount = state.users.filter(u => u.status !== 'approved').length
+    return (
+      <div className="auth-screen">
+        <section className="auth-card membership-card" style={{ width: 'min(100%, 860px)' }}>
+          <div className="auth-brand">
+            <span><ShieldCheck size={20} /></span>
+            <div><b>Global yönetici ({state.user?.email})</b><small>KULLANICI VE ERİŞİM YÖNETİMİ</small></div>
+          </div>
+          <h1>Kayıtlı kullanıcılar ({state.users.length})</h1>
+          <p className="auth-description">
+            Aktif: <b>{activeCount}</b> · Bekleyen / pasif: <b>{passiveCount}</b> — Kullanıcıları görüntüleyebilir, başvuruları onaylayabilir ve hesapları pasife alabilirsiniz. Hesap pasife alındığında mevcut kayıtları korunur.
+          </p>
+          {state.users.length ? state.users.map(item => {
+            const isActive = item.status === 'approved'
+            const isExpanded = expandedUserId === item.id
+            const logs = userLogins[item.id] || []
+            return (
+              <div key={item.id} style={{ borderTop: '1px solid var(--border)', padding: '14px 0' }}>
+                <div className="membership-request" style={{ borderTop: 0, padding: 0, gridTemplateColumns: '1fr auto auto auto auto' }}>
+                  <div>
+                    <b>{item.first_name} {item.surname} {item.is_global_admin ? '(Global Yönetici)' : ''}</b>
+                    <span>{item.email}</span>
+                    <small>
+                      Kayıt: {new Date(item.created_at).toLocaleString('tr-TR')} · {item.workspace_count || 0} oda · MFA: {item.totp_verified_at ? 'Aktif' : 'Kurulum bekliyor'}
+                    </small>
+                    <small style={{ color: 'var(--brand)', marginTop: 4 }}>
+                      {item.last_login_at
+                        ? `Son giriş: ${item.last_location || 'Konum çözümlenemedi'} · IP: ${item.last_ip} · ${item.last_device || ''} · ${new Date(item.last_login_at).toLocaleString('tr-TR')}`
+                        : 'Henüz giriş kaydı yok'}
+                    </small>
+                  </div>
+                  <span className={`pill ${isActive ? 'green' : 'red'}`}>{isActive ? 'Aktif' : item.status === 'pending' ? 'Onay bekliyor' : 'Pasif'}</span>
+                  <button type="button" onClick={() => handleToggleLogins(item.id)}>
+                    {isExpanded ? 'Gizle' : `Girişler (${item.login_count || 0})`}
+                  </button>
+                  {item.is_global_admin ? (
+                    <span />
+                  ) : isActive ? (
+                    <button disabled={busyId === item.id} className="reject" onClick={() => toggleUserStatus(item.id, 'suspended')}>Pasife al</button>
+                  ) : (
+                    <button disabled={busyId === item.id} onClick={() => toggleUserStatus(item.id, 'approved')}>{item.status === 'pending' ? 'Onayla' : 'Aktifleştir'}</button>
+                  )}
+                  {item.is_global_admin ? (
+                    <span />
+                  ) : (
+                    <span />
+                  )}
+                </div>
+                {isExpanded && (
+                  <div style={{ marginTop: 10, padding: 10, borderRadius: 8, background: 'var(--bg-subtle)', border: '1px solid var(--border)', fontSize: 12 }}>
+                    <b style={{ display: 'block', marginBottom: 6, color: 'var(--text)' }}>Son Giriş Geçmişi</b>
+                    {logs.length === 0 ? (
+                      <span style={{ color: 'var(--text-muted)' }}>Bu kullanıcı için kayıtlı giriş geçmişi bulunmuyor.</span>
+                    ) : logs.map(l => (
+                      <div key={l.id} style={{ display: 'flex', justifyContent: 'space-between', gap: 10, padding: '5px 0', borderTop: '1px solid var(--border)', flexWrap: 'wrap' }}>
+                        <span><b>{l.location_label || 'Konum yok'}</b> · IP: <code>{l.ip_address}</code> · {l.user_agent || '-'}</span>
+                        <span style={{ color: 'var(--text-muted)' }}>{new Date(l.logged_in_at).toLocaleString('tr-TR')}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )
+          }) : <p className="empty-memberships">Henüz kayıtlı kullanıcı yok.</p>}
+          {state.error && <div className="auth-message warning">{state.error}</div>}
+          <div className="admin-actions-row">
+            <button className="primary" onClick={() => setShowAdminPanel(false)}>
+              Uygulamaya dön <ArrowUpRight size={16} />
+            </button>
+          </div>
+          <button className="auth-switch" onClick={onSignOut}>Güvenli çıkış yap</button>
+        </section>
+
+
+      </div>
+    )
+  }
+
+  if (state.status !== 'approved') {
+    return <MembershipGate user={state.user} status={state.status || 'suspended'} onSignOut={onSignOut} />
+  }
+
+  return (
+    <AppShell
+      session={{ ...session, user: state.user || session.user }}
+      onSignOut={onSignOut}
+      isAdmin={state.admin}
+      totalUsersCount={state.users.length}
+      onOpenAdmin={() => { refreshUsers(); setShowAdminPanel(true) }}
+      theme={theme}
+      toggleTheme={toggleTheme}
+    />
+  )
+}
+
+function AppShell({ session, onSignOut, isAdmin = false, totalUsersCount = 0, onOpenAdmin, theme, toggleTheme }) {
+  const pageNames = [...navItems.map(([label]) => label), 'Personel']
+  const [active, setActive] = useState(() => {
+    const saved = sessionStorage.getItem('hm_active_page')
+    return pageNames.includes(saved) ? saved : 'Özet'
+  })
   const [institution, setInstitution] = useState(null)
   const [setupOpen, setSetupOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [notifOpen, setNotifOpen] = useState(false)
+  const [cmdOpen, setCmdOpen] = useState(false)
+  const [cmdQuery, setCmdQuery] = useState('')
+  const [installModalOpen, setInstallModalOpen] = useState(false)
+  const [deferredPrompt, setDeferredPrompt] = useState(() => window.__deferredInstallPrompt || null)
+  const [installBannerDismissed, setInstallBannerDismissed] = useState(() => localStorage.getItem('hm_install_dismissed') === '1')
+  const [isStandalone, setIsStandalone] = useState(() => window.matchMedia?.('(display-mode: standalone)').matches || window.navigator.standalone === true)
+  const [openAddRecordTrigger, setOpenAddRecordTrigger] = useState(0)
+  const [openNewAuditTrigger, setOpenNewAuditTrigger] = useState(0)
   const [toast, setToast] = useState('')
-  const [records, setRecords] = useState(() => demo ? JSON.parse(window.localStorage.getItem('hastane-yonetim-records') || '[]') : [])
-  const [budgets, setBudgets] = useState(() => demo ? JSON.parse(window.localStorage.getItem('hastane-yonetim-budgets') || '[]') : [])
+  const [records, setRecords] = useState([])
+  const [budgets, setBudgets] = useState([])
+  const [auditRuns, setAuditRuns] = useState([])
   const [workspaceId, setWorkspaceId] = useState(null)
-  const [dataReady, setDataReady] = useState(demo)
+  const [staff, setStaff] = useState([])
+  const [dataReady, setDataReady] = useState(false)
   const [range, setRange] = useState('Aylık')
-  const firstName = session?.user?.firstName || (demo ? 'Demo' : '')
-  const surname = session?.user?.surname || (demo ? 'Kullanıcı' : '')
-  const displayName = [firstName ? `${firstName.slice(0,1).toLocaleUpperCase('tr-TR')}.` : '', surname].filter(Boolean).join(' ') || 'Kullanıcı'
-  const initials = `${firstName.slice(0,1)}${surname.slice(0,1)}`.toLocaleUpperCase('tr-TR') || 'K'
+  const [monthIndex, setMonthIndex] = useState(new Date().getMonth())
+
+  const fiscalYear = institution?.fiscalYear || String(new Date().getFullYear())
+  const canManageStaff = Boolean(session?.user?.memberships?.some(item => item.workspace_id === workspaceId && ['owner', 'hospital_director'].includes(item.role)))
+  const firstName = session?.user?.firstName || ''
+  const surname = session?.user?.surname || ''
+  const displayName = [firstName ? `${firstName.slice(0, 1).toLocaleUpperCase('tr-TR')}.` : '', surname].filter(Boolean).join(' ') || 'Kullanıcı'
+  const initials = `${firstName.slice(0, 1)}${surname.slice(0, 1)}`.toLocaleUpperCase('tr-TR') || 'K'
+  const todayLabel = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', weekday: 'long' }).toLocaleUpperCase('tr-TR')
+
+  const notify = message => {
+    setToast(message)
+    window.clearTimeout(window.__hmToastTimer)
+    window.__hmToastTimer = window.setTimeout(() => setToast(''), 3200)
+  }
+
   useEffect(() => {
-    if (!demo && session) {
-      let alive = true
-      listWorkspaces().then(async workspaces => {
+    if (active === 'Personel' && !canManageStaff) setActive('Özet')
+    else sessionStorage.setItem('hm_active_page', active)
+  }, [active, canManageStaff])
+
+  useEffect(() => {
+    const syncPrompt = () => {
+      if (window.__deferredInstallPrompt) setDeferredPrompt(window.__deferredInstallPrompt)
+    }
+    const onBeforeInstall = e => {
+      e.preventDefault()
+      window.__deferredInstallPrompt = e
+      setDeferredPrompt(e)
+    }
+    const onInstalled = () => {
+      window.__deferredInstallPrompt = null
+      setDeferredPrompt(null)
+      setIsStandalone(true)
+      notify('Uygulama kısayolu başarıyla eklendi!')
+    }
+    syncPrompt()
+    window.addEventListener('hm-install-ready', syncPrompt)
+    window.addEventListener('beforeinstallprompt', onBeforeInstall)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('hm-install-ready', syncPrompt)
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  const isIos = /iPhone|iPad|iPod/i.test(navigator.userAgent || '')
+
+  const handleInstallApp = async () => {
+    const promptEvent = deferredPrompt || window.__deferredInstallPrompt
+    if (promptEvent) {
+      promptEvent.prompt()
+      const choice = await promptEvent.userChoice.catch(() => null)
+      if (choice?.outcome === 'accepted') {
+        window.__deferredInstallPrompt = null
+        setDeferredPrompt(null)
+        setInstallBannerDismissed(true)
+        notify('Uygulama kısayolu cihazınıza eklendi!')
+      }
+      return
+    }
+    if (isIos) {
+      setInstallModalOpen(true)
+      return
+    }
+    // Instant 1-click desktop shortcut download fallback
+    const urlContent = `[InternetShortcut]\r\nURL=${window.location.origin}/\r\nIconFile=${window.location.origin}/icon-192-v2.png\r\nIconIndex=0\r\n`
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([urlContent], { type: 'application/internet-shortcut' }))
+    a.download = 'Hastane Yönetim Merkezi.url'
+    a.click()
+    URL.revokeObjectURL(a.href)
+    setInstallBannerDismissed(true)
+    notify('Masaüstü kısayol dosyası indirildi; masaüstünüze taşıyıp çift tıklayabilirsiniz.')
+  }
+
+  const dismissInstallBanner = () => {
+    setInstallBannerDismissed(true)
+    localStorage.setItem('hm_install_dismissed', '1')
+  }
+
+  useEffect(() => {
+    const onKey = e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        setCmdOpen(o => !o)
+        setCmdQuery('')
+      } else if (e.key === 'Escape') {
+        setCmdOpen(false)
+        setNotifOpen(false)
+        setMenuOpen(false)
+        setInstallModalOpen(false)
+        if (institution) setSetupOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [institution])
+
+  const loadWorkspaceData = async wsId => {
+    const [remoteRecords, remoteBudgets, remoteAudits] = await Promise.all([
+      listFinancialRecords(wsId),
+      listBudgets(wsId),
+      listAudits(wsId),
+    ])
+    setRecords((remoteRecords.records || []).map(mapRemoteRecord))
+    setBudgets((remoteBudgets.budgets || []).map(mapRemoteBudget))
+    setAuditRuns(remoteAudits.runs || [])
+  }
+
+  useEffect(() => {
+    if (!session) return
+    let alive = true
+    listWorkspaces()
+      .then(async workspaces => {
         if (!alive) return
-        const workspace=workspaces[0]
+        const workspace = workspaces[0]
         if (workspace) {
           setInstitution({ name: workspace.name, type: workspace.institution_type, fiscalYear: String(workspace.fiscal_year) })
           setWorkspaceId(workspace.id)
-          const remoteRecords = await listFinancialRecords(workspace.id)
-          if (!alive) return
-          setRecords(remoteRecords.records.map(record => ({ id: record.id, kind: record.event_type, category: record.category, amount: Number(record.amount), month: new Date(record.period_month).toLocaleDateString('tr-TR',{month:'long',year:'numeric'}), unit: record.unit_name, source: record.source_reference||'Manuel giriş' })))
+          await loadWorkspaceData(workspace.id)
+          if (['owner', 'hospital_director'].includes(workspace.role)) listPersonnel(workspace.id).then(setStaff).catch(() => {})
+        } else {
+          setSetupOpen(true)
         }
-        if (!alive) return
-        if (!workspace) setSetupOpen(true)
-        setDataReady(true)
-      }).catch(() => { if (alive) { setDataReady(true); notify('Güvenli veriler yüklenemedi; yeniden deneyin.') } })
-      return () => { alive = false }
-    }
-    const saved = window.localStorage.getItem('hastane-yonetim-institution')
-    if (saved) {
-      const parsed = JSON.parse(saved)
-      setInstitution(parsed)
-      if (parsed.fiscalYear) setPeriod(`Ocak ${parsed.fiscalYear}`)
-    } else setSetupOpen(true)
-  }, [demo, session])
-  const notify = (message) => { setToast(message); window.setTimeout(() => setToast(''), 2600) }
-  const saveInstitution = async (data) => {
-    if (!demo) {
-      try {
-        const workspace = await createWorkspace({ name: data.name, institutionType: data.type, fiscalYear: data.fiscalYear })
+        if (alive) setDataReady(true)
+      })
+      .catch(error => {
+        if (alive) {
+          setDataReady(true)
+          notify(messageFor(error) || 'Güvenli veriler yüklenemedi; yeniden deneyin.')
+        }
+      })
+    return () => { alive = false }
+  }, [session])
+
+  const saveInstitution = async data => {
+    try {
+      if (workspaceId) {
+        const updated = await updateWorkspace(workspaceId, {
+          name: data.name,
+          institutionType: data.type,
+          fiscalYear: Number(data.fiscalYear),
+        })
+        setInstitution({ name: updated.name, type: updated.institution_type, fiscalYear: String(updated.fiscal_year) })
+        setSetupOpen(false)
+        notify('Kurum bilgileri sunucuda güncellendi')
+      } else {
+        const workspace = await createWorkspace({
+          name: data.name,
+          institutionType: data.type,
+          fiscalYear: Number(data.fiscalYear),
+        })
         setWorkspaceId(workspace.id)
-        setInstitution(data)
-        setPeriod(`Ocak ${data.fiscalYear}`)
+        setInstitution({ name: workspace.name, type: workspace.institution_type, fiscalYear: String(workspace.fiscal_year) })
         setSetupOpen(false)
         setDataReady(true)
-        notify('Özel çalışma alanı sunucuda kaydedildi')
-      } catch (error) { notify(error.message || 'Çalışma alanı kaydedilemedi') }
-      return
+        notify('Özel çalışma alanı sunucuda oluşturuldu')
+      }
+    } catch (error) {
+      notify(messageFor(error))
     }
-    const value = { ...data, createdAt: new Date().toISOString() }
-    window.localStorage.setItem('hastane-yonetim-institution', JSON.stringify(value))
-    setInstitution(value)
-    setPeriod(`Ocak ${value.fiscalYear}`)
-    setSetupOpen(false)
-    notify('Kurum bilgileri kaydedildi')
   }
-  const addRecord = async (record) => {
-    if (!demo) {
-      try {
-        const period=periodDate(record.month)
-        const saved = await insertFinancialRecord(workspaceId, { periodMonth:`${period.monthYear}-${String(period.monthNumber).padStart(2,'0')}-01`,kind:record.kind,category:record.category,amount:record.amount,unitName:record.unit,measurementBasis:record.measurementBasis||'accrual' })
-        setRecords(current => [{ ...record, id: saved.id }, ...current])
-        notify('Kayıt güvenli çalışma alanına kaydedildi')
-      } catch (error) { notify(error.message || 'Kayıt sunucuya kaydedilemedi') }
-      return
+
+  const addRecord = async record => {
+    if (!workspaceId) { notify('Önce kurum çalışma alanınızı oluşturun.'); setSetupOpen(true); return false }
+    const iso = monthLabelToIso(record.month, fiscalYear)
+    if (!iso) { notify(`Geçersiz dönem formatı: ${record.month}`); return false }
+    try {
+      const saved = await insertFinancialRecord(workspaceId, {
+        periodMonth: iso,
+        kind: record.kind,
+        category: record.category,
+        amount: Number(record.amount),
+        unitName: record.unit,
+        measurementBasis: record.measurementBasis || 'accrual',
+        sourceReference: record.source || 'Manuel giriş',
+      })
+      setRecords(current => [mapRemoteRecord(saved), ...current])
+      return true
+    } catch (error) {
+      notify(messageFor(error))
+      return false
     }
-    const next = [{ ...record, id: Date.now() }, ...records]; setRecords(next); window.localStorage.setItem('hastane-yonetim-records', JSON.stringify(next)); notify('Demo kaydı bu tarayıcıya eklendi')
   }
-  const removeRecord = async (id) => {
-    if (!demo) {
-      try { await voidFinancialRecord(workspaceId,id,'Kullanıcı tarafından düzeltme amacıyla iptal edildi.'); setRecords(current=>current.filter(item=>item.id!==id)); notify('Kayıt gerekçeli olarak iptal edildi; revizyon geçmişi korundu') }
-      catch(error) { notify(error.message || 'Kayıt silinemedi') }
-      return
+
+  const editRecord = async (id, record) => {
+    if (!workspaceId) return false
+    const iso = monthLabelToIso(record.month, fiscalYear)
+    if (!iso) { notify(`Geçersiz dönem formatı: ${record.month}`); return false }
+    try {
+      const saved = await updateFinancialRecord(workspaceId, id, {
+        periodMonth: iso,
+        kind: record.kind,
+        category: record.category,
+        amount: Number(record.amount),
+        unitName: record.unit,
+        measurementBasis: record.measurementBasis || 'accrual',
+      })
+      setRecords(current => current.map(item => (item.id === id ? mapRemoteRecord(saved) : item)))
+      notify('Kayıt güncellendi; revizyon geçmişi kaydedildi')
+      return true
+    } catch (error) {
+      notify(messageFor(error))
+      return false
     }
-    const next = records.filter(item => item.id !== id); setRecords(next); window.localStorage.setItem('hastane-yonetim-records', JSON.stringify(next)); notify('Demo kaydı silindi')
   }
+
+  const importRecordBatch = async rows => {
+    if (!workspaceId) { notify('Önce kurum çalışma alanınızı oluşturun.'); return false }
+    try {
+      const result = await importFinancialRecords(workspaceId, rows.map(record => ({
+        periodMonth: monthLabelToIso(record.month, fiscalYear), kind: record.kind,
+        category: record.category, amount: record.amount, unitName: record.unit,
+        measurementBasis: record.measurementBasis || 'accrual', sourceReference: record.source,
+      })))
+      setRecords(current => [...result.records.map(mapRemoteRecord), ...current])
+      return true
+    } catch (error) { notify(messageFor(error)); return false }
+  }
+
+  const removeRecord = async (id, reason) => {
+    if (!workspaceId) return false
+    try {
+      await voidFinancialRecord(workspaceId, id, reason)
+      setRecords(current => current.filter(item => item.id !== id))
+      notify('Kayıt gerekçeli olarak iptal edildi; revizyon geçmişi korundu')
+      return true
+    } catch (error) {
+      notify(messageFor(error))
+      return false
+    }
+  }
+
+  const addBudgetItem = async ({ category, amount, month }) => {
+    if (!workspaceId) { notify('Önce çalışma alanınızı oluşturun.'); return false }
+    const iso = monthLabelToIso(month, fiscalYear)
+    if (!iso) { notify('Geçersiz bütçe dönemi'); return false }
+    try {
+      const saved = await createBudget(workspaceId, { periodMonth: iso, category, amount: Number(amount) })
+      setBudgets(current => [mapRemoteBudget(saved), ...current])
+      notify('Bütçe kalemi sunucuya kaydedildi')
+      return true
+    } catch (error) {
+      notify(messageFor(error))
+      return false
+    }
+  }
+
+  const removeBudgetItem = async id => {
+    if (!workspaceId) return
+    try {
+      await deleteBudget(workspaceId, id)
+      setBudgets(current => current.filter(item => item.id !== id))
+      notify('Bütçe kalemi arşivlendi; kayıt korundu')
+    } catch (error) {
+      notify(messageFor(error))
+    }
+  }
+
+  const refreshAudits = async () => {
+    if (!workspaceId) return
+    try {
+      const res = await listAudits(workspaceId)
+      setAuditRuns(res.runs || [])
+    } catch { /* ignore */ }
+  }
+
+  const exportAllExcel = async () => {
+    if (!workspaceId) return
+    try {
+      const payload = await exportWorkspaceData(workspaceId)
+      exportFullWorkspaceExcel({ institution, payload })
+      notify('Tüm çalışma alanı verileri Excel (.xlsx) olarak indirildi')
+    } catch (error) {
+      notify(messageFor(error))
+    }
+  }
+
+  const exportAllPdf = async () => {
+    if (!workspaceId) return
+    try {
+      const payload = await exportWorkspaceData(workspaceId)
+      const fRecs = (payload.financialRecords || []).filter(r => !r.voided_at)
+      const bRecs = (payload.budgets || []).filter(r => !r.archived_at)
+      const aRuns = payload.auditRuns || []
+      const fFindings = payload.findings || []
+      const inc = fRecs.filter(r => r.event_type === 'Gelir').reduce((s, r) => s + Number(r.amount), 0)
+      const exp = fRecs.filter(r => r.event_type === 'Gider').reduce((s, r) => s + Number(r.amount), 0)
+      exportExecutivePdf({
+        title: 'Hastane Yönetim Merkezi — Tam Veri Raporu',
+        subtitle: `Tüm finansal kayıtlar, bütçe kalemleri, denetimler ve bulgular`,
+        institution,
+        metrics: [
+          { label: 'Toplam Gelir', value: `₺ ${inc.toLocaleString('tr-TR')}` },
+          { label: 'Toplam Gider', value: `₺ ${exp.toLocaleString('tr-TR')}` },
+          { label: 'Faaliyet Dengesi', value: `₺ ${(inc - exp).toLocaleString('tr-TR')}` },
+          { label: 'Denetim / Açık Bulgu', value: `${aRuns.length} / ${fFindings.filter(f => f.status !== 'closed').length}` },
+        ],
+        sections: [
+          {
+            title: `Finansal Kayıtlar (${fRecs.length})`,
+            columns: ['Dönem', 'Tür', 'Kalem', 'Birim', 'Tutar (TL)', 'Kaynak'],
+            rows: fRecs.map(r => [isoToMonthLabel(r.period_month), r.event_type, r.category, r.unit_name, `₺ ${Number(r.amount).toLocaleString('tr-TR')}`, r.source_reference || 'Manuel']),
+          },
+          {
+            title: `Bütçe Kalemleri (${bRecs.length})`,
+            columns: ['Dönem', 'Gider Kalemi', 'Planlanan Tutar (TL)'],
+            rows: bRecs.map(b => [isoToMonthLabel(b.period_month), b.category, `₺ ${Number(b.amount).toLocaleString('tr-TR')}`]),
+          },
+          {
+            title: `Denetim Oturumları (${aRuns.length})`,
+            columns: ['Birim', 'Kapsam', 'Saha Tarihi', 'Denetçi', 'Durum'],
+            rows: aRuns.map(r => [r.department, r.scope, r.fieldwork_date, r.inspector_label, r.status]),
+          },
+          {
+            title: `Bulgular (${fFindings.length})`,
+            columns: ['Soru', 'Bulgu', 'Sorumlu', 'Termin', 'Durum', 'Aksiyon'],
+            rows: fFindings.map(f => [f.source_question_id, f.finding_text, f.owner_label, f.due_date, f.status, f.action_text || '-']),
+          },
+        ],
+      })
+    } catch (error) {
+      notify(messageFor(error))
+    }
+  }
+
+  const totalOpenFindings = useMemo(
+    () => auditRuns.reduce((sum, run) => sum + Number(run.open_findings_count || 0), 0),
+    [auditRuns]
+  )
+
+  const allowedMonths = useMemo(() => getAllowedMonths(range, fiscalYear, monthIndex), [range, fiscalYear, monthIndex])
+
+  const notifications = useMemo(() => {
+    const list = []
+    const periodRecs = records.filter(r => allowedMonths.includes(r.month))
+    const inc = periodRecs.filter(r => r.kind === 'Gelir').reduce((s, r) => s + r.amount, 0)
+    const exp = periodRecs.filter(r => r.kind === 'Gider').reduce((s, r) => s + r.amount, 0)
+    const bud = budgets.filter(b => allowedMonths.includes(b.month)).reduce((s, b) => s + b.amount, 0)
+    if (exp > inc && periodRecs.length > 0) {
+      list.push({ id: 'deficit', tone: 'red', text: `Seçili dönemde giderler gelirleri ₺ ${(exp - inc).toLocaleString('tr-TR')} aşıyor.`, target: 'Gelir-Gider' })
+    }
+    if (bud > 0 && exp > bud) {
+      list.push({ id: 'budget', tone: 'amber', text: `Giderler bütçeyi ₺ ${(exp - bud).toLocaleString('tr-TR')} aştı.`, target: 'Bütçe' })
+    }
+    if (totalOpenFindings > 0) {
+      list.push({ id: 'findings', tone: 'amber', text: `${totalOpenFindings} açık denetim bulgusu takip bekliyor.`, target: 'Denetim ve Kalite' })
+    }
+    return list
+  }, [records, budgets, allowedMonths, totalOpenFindings])
+
+  const handlePrimaryNewRecord = () => {
+    setActive('Gelir-Gider')
+    setOpenAddRecordTrigger(n => n + 1)
+  }
+
+  const cmdItems = useMemo(() => {
+    const q = cmdQuery.trim().toLocaleLowerCase('tr-TR')
+    const base = [
+      ...navItems.map(([label]) => ({ id: `nav-${label}`, label: `${label} ekranına git`, meta: 'Sayfa', run: () => setActive(label) })),
+      { id: 'act-add', label: 'Yeni gelir/gider kaydı ekle', meta: 'Hızlı İşlem', run: handlePrimaryNewRecord },
+      { id: 'act-excel', label: 'Tüm verileri Excel (.xlsx) olarak indir', meta: 'Dışa Aktarım', run: exportAllExcel },
+      { id: 'act-pdf', label: 'Tüm verileri PDF olarak dışa aktar', meta: 'Dışa Aktarım', run: exportAllPdf },
+      { id: 'act-install', label: 'Masaüstü / Mobil kısayol oluştur', meta: 'Uygulama', run: handleInstallApp },
+      { id: 'act-audit', label: 'Yeni kalite denetimi başlat', meta: 'Hızlı İşlem', run: () => { setActive('Denetim ve Kalite'); setOpenNewAuditTrigger(n => n + 1) } },
+      ...(canManageStaff ? [{ id: 'nav-Personel', label: 'Personel ekranına git', meta: 'Sayfa', run: () => setActive('Personel') }] : []),
+      { id: 'act-theme', label: theme === 'dark' ? 'Açık temaya geç' : 'Koyu temaya geç', meta: 'Görünüm', run: toggleTheme },
+    ]
+    const recMatches = q
+      ? records
+          .filter(r => `${r.category} ${r.unit} ${r.month}`.toLocaleLowerCase('tr-TR').includes(q))
+          .slice(0, 6)
+          .map(r => ({
+            id: `rec-${r.id}`,
+            label: `${r.category} · ₺ ${r.amount.toLocaleString('tr-TR')}`,
+            meta: `${r.kind} · ${r.month}`,
+            run: () => setActive('Gelir-Gider'),
+          }))
+      : []
+    return [...base.filter(i => !q || i.label.toLocaleLowerCase('tr-TR').includes(q)), ...recMatches]
+  }, [cmdQuery, records, theme])
+
   if (!dataReady) return <div className="auth-loading">Özel oda ve kayıtlar yükleniyor…</div>
-  return <div className="app-shell">
-    <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
-      <div className="brand"><button className="brand-home" aria-label="Yönetim Özeti ana sayfasına git" onClick={() => { setActive('Özet'); setMenuOpen(false) }}><div className="brand-mark"><Activity size={20}/></div><div><strong>Hastane</strong><span>YÖNETİM MERKEZİ</span></div></button><button className="icon-btn close-menu" onClick={() => setMenuOpen(false)} aria-label="Menüyü kapat"><X size={18}/></button></div>
-      <button className="workspace" onClick={() => setSetupOpen(true)}><div className="workspace-icon"><Building2 size={16}/></div><div><small>ÇALIŞMA ALANI</small><b>{institution?.name || 'Kurum bilgisi gerekli'}</b></div><ChevronDown size={15}/></button>
-      <nav>{navItems.map(([label, Icon]) => <button key={label} className={active === label ? 'nav-item active' : 'nav-item'} onClick={() => { setActive(label); setMenuOpen(false) }}><Icon size={18}/><span>{label}</span>{label === 'Denetim ve Kalite' && <i>12</i>}</button>)}</nav>
-      <div className="sidebar-foot"><div className="security"><ShieldCheck size={16}/><span>{demo ? 'Yerel demo · bu tarayıcı' : 'Özel API · MFA korumalı'}</span></div><div className="user"><div className="avatar">{initials}</div><div className="user-label"><b>{displayName}</b><small>{demo ? 'Demo' : 'Üye'}</small></div><button className="text-btn" onClick={async()=>{if(demo){setDemo(false);return}await apiLogout();setSession(null)}}>{demo?'Çık':'Çıkış'}</button></div></div>
-    </aside>
-    <main className="main">
-      <header className="topbar"><button className="icon-btn menu-toggle" onClick={() => setMenuOpen(true)}><Menu size={21}/></button><div className="breadcrumbs"><span>Çalışma alanı</span><b>/</b><strong>{active}</strong></div><div className="top-actions"><select className="period period-select" aria-label="Rapor dönemi" value={range} onChange={e => { setRange(e.target.value); setPeriod(e.target.value) }}><option value="Aylık">Aylık</option><option value="3 Aylık">3 Aylık</option><option value="6 Aylık">6 Aylık</option><option value="Yıllık">Yıllık</option></select><button className="icon-btn notification" onClick={() => notify('Yeni bir uyarı bulunmuyor')}><Bell size={18}/><i></i></button><div className="top-avatar">{initials}</div></div></header>
-      <div className="content"><div className="page-heading"><div><p className="eyebrow">8 ARALIK 2026 · SALI</p><h1>{active === 'Özet' ? 'Yönetim Özeti' : active}</h1><p className="subheading">Hastanenizin mali ve operasyonel görünümü tek ekranda.</p></div><button className="primary" onClick={() => notify('Yeni kayıt akışı hazırlandı')}><Plus size={17}/> Yeni kayıt</button></div>
-          {active === 'Özet' ? <Dashboard notify={notify} records={records} range={range}/> : active === 'Veri Merkezi' ? <DataCenter records={records} addRecord={addRecord} removeRecord={removeRecord} notify={notify}/> : active === 'Gelir-Gider' ? <IncomeExpensePage records={records} range={range} setRange={setRange} setActive={setActive}/> : active === 'Bütçe' ? demo ? <BudgetPage records={records} budgets={budgets} setBudgets={setBudgets} range={range} notify={notify}/> : <ServerFeaturePending title="Bütçe"/> : active === 'Denetim ve Kalite' ? demo ? <AuditPage notify={notify} demo={demo} userId={session?.user?.id}/> : <ServerFeaturePending title="Denetim ve Kalite"/> : active === 'Raporlar' ? <ReportsPage records={records} notify={notify} range={range} setRange={setRange}/> : active === 'Odam ve Ayarlar' ? <SettingsPage institution={institution} onSave={saveInstitution} records={records} notify={notify} demo={demo}/> : null}
-      </div>
-    </main>
-    {toast && <div className="toast"><ShieldCheck size={17}/>{toast}</div>}
-    {setupOpen && <InstitutionSetup initial={institution} onSave={saveInstitution} onClose={() => institution && setSetupOpen(false)} />}
-  </div>
+
+  return (
+    <div className="app-shell">
+      <div className={menuOpen ? 'sidebar-backdrop open' : 'sidebar-backdrop'} onClick={() => setMenuOpen(false)} />
+      <aside className={menuOpen ? 'sidebar open' : 'sidebar'}>
+        <div className="brand">
+          <button className="brand-home" aria-label="Yönetim Özeti ana sayfasına git" onClick={() => { setActive('Özet'); setMenuOpen(false) }}>
+            <img src="/icon-192-v2.png" alt="Hastane Yönetim Merkezi" className="brand-mark" style={{ padding: 0, objectFit: 'cover' }} />
+            <div><strong>Hastane</strong><span>YÖNETİM MERKEZİ</span></div>
+          </button>
+          <button className="icon-btn close-menu" onClick={() => setMenuOpen(false)} aria-label="Menüyü kapat"><X size={18} /></button>
+        </div>
+
+        <button className="workspace" onClick={() => setSetupOpen(true)}>
+          <div className="workspace-icon"><Building2 size={16} /></div>
+          <div><small>ÇALIŞMA ALANI · {fiscalYear}</small><b>{institution?.name || 'Kurum bilgisi gerekli'}</b></div>
+          <ChevronDown size={15} />
+        </button>
+
+        <nav>
+          {[...navItems, ...(canManageStaff ? [['Personel', Users]] : [])].map(([label, Icon]) => (
+            <button key={label} className={active === label ? 'nav-item active' : 'nav-item'} onClick={() => { setActive(label); setMenuOpen(false) }}>
+              <Icon size={18} />
+              <span>{label}</span>
+              {label === 'Denetim ve Kalite' && totalOpenFindings > 0 && <i>{totalOpenFindings}</i>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="sidebar-foot">
+          {!isStandalone && (
+            <button className="outline sidebar-admin-btn" onClick={handleInstallApp}>
+              <Smartphone size={14} /> Kısayol Oluştur / Yükle
+            </button>
+          )}
+          {isAdmin && (
+            <button className="outline sidebar-admin-btn" onClick={onOpenAdmin}>
+              <ShieldCheck size={14} /> Kullanıcı Yönetimi {totalUsersCount > 0 ? `(${totalUsersCount})` : ''}
+            </button>
+          )}
+          <div className="security"><ShieldCheck size={16} /><span>Özel API · MFA korumalı</span></div>
+          <div className="user">
+            <div className="avatar">{initials}</div>
+            <div className="user-label"><b>{displayName}</b><small>{isAdmin ? 'Global Yönetici' : 'Üye'}</small></div>
+            <button className="text-btn" onClick={onSignOut}>Çıkış</button>
+          </div>
+        </div>
+      </aside>
+
+      <main className="main">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button className="icon-btn menu-toggle" onClick={() => setMenuOpen(true)}><Menu size={21} /></button>
+            <div className="breadcrumbs"><span>Çalışma alanı</span><b>/</b><strong>{active}</strong></div>
+            <button className="cmd-trigger" onClick={() => { setCmdOpen(true); setCmdQuery('') }}>
+              <Search size={14} /><span>Hızlı ara…</span><kbd>Ctrl K</kbd>
+            </button>
+          </div>
+
+          <div className="top-actions">
+            <select className="period-select" aria-label="Ay seçimi" value={monthIndex} onChange={e => setMonthIndex(Number(e.target.value))}>
+              {MONTH_LABELS.map((m, idx) => <option key={m} value={idx}>{m} {fiscalYear}</option>)}
+            </select>
+            <select className="period-select" aria-label="Rapor dönemi" value={range} onChange={e => setRange(e.target.value)}>
+              <option value="Aylık">Aylık</option>
+              <option value="3 Aylık">3 Aylık</option>
+              <option value="6 Aylık">6 Aylık</option>
+              <option value="Yıllık">Yıllık</option>
+            </select>
+            <button className="icon-btn" aria-label="Temayı değiştir" title={theme === 'dark' ? 'Açık tema' : 'Koyu tema'} onClick={toggleTheme}>
+              {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+            </button>
+            <div className="notif-wrap">
+              <button className="icon-btn notification" aria-label="Bildirimler" onClick={() => setNotifOpen(o => !o)}>
+                <Bell size={18} />
+                {notifications.length > 0 && <i></i>}
+              </button>
+              {notifOpen && (
+                <div className="notif-popover" role="dialog" aria-label="Bildirimler">
+                  <div className="notif-head">
+                    <b>Bildirimler ({notifications.length})</b>
+                    <button className="text-btn" onClick={() => setNotifOpen(false)}>Kapat</button>
+                  </div>
+                  {notifications.length === 0 ? (
+                    <div className="notif-item"><CheckCircle2 size={15} color="#0d9488" /><span>Şu anda bekleyen bir uyarı bulunmuyor.</span></div>
+                  ) : notifications.map(n => (
+                    <button key={n.id} className="notif-item" onClick={() => { setNotifOpen(false); setActive(n.target) }}>
+                      <AlertTriangle size={15} color={n.tone === 'red' ? '#dc2626' : '#d97706'} />
+                      <span>{n.text}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="top-avatar">{initials}</div>
+          </div>
+        </header>
+
+        <div className="content">
+          {!isStandalone && !installBannerDismissed && (
+            <div className="install-banner">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 220px' }}>
+                <img src="/icon-192-v2.png" alt="" style={{ width: 32, height: 32, borderRadius: 8, flex: 'none' }} />
+                <span><b>Kısayol eklensin mi?</b> Hastane Yönetim Merkezi'ni tek tıkla cihazınıza ekleyin.</span>
+              </div>
+              <div className="data-actions">
+                <button className="primary" style={{ padding: '7px 14px', fontSize: 12 }} onClick={handleInstallApp}>Evet, Ekle</button>
+                <button className="outline" style={{ padding: '7px 12px', fontSize: 12 }} onClick={dismissInstallBanner}>Hayır</button>
+              </div>
+            </div>
+          )}
+          <div className="page-heading">
+            <div>
+              <p className="eyebrow">{todayLabel}</p>
+              <h1>{active === 'Özet' ? 'Yönetim Özeti' : active}</h1>
+              <p className="subheading">Hastanenizin mali ve operasyonel görünümü tek ekranda.</p>
+            </div>
+            <div className="data-actions">
+              <button className="outline" onClick={exportAllExcel}><FileSpreadsheet size={15} /> Excel</button>
+              <button className="outline" onClick={exportAllPdf}><Printer size={15} /> PDF</button>
+              <button className="primary" onClick={handlePrimaryNewRecord}><Plus size={17} /> Yeni kayıt</button>
+            </div>
+          </div>
+
+          {active === 'Özet' && (
+            <Dashboard
+              records={records}
+              budgets={budgets}
+              auditRuns={auditRuns}
+              range={range}
+              fiscalYear={fiscalYear}
+              monthIndex={monthIndex}
+              onNavigate={setActive}
+              onStartAudit={() => { setActive('Denetim ve Kalite'); setOpenNewAuditTrigger(n => n + 1) }}
+            />
+          )}
+          {active === 'Gelir-Gider' && (
+            <FinanceHubPage
+              institution={institution}
+              records={records}
+              range={range}
+              setRange={setRange}
+              fiscalYear={fiscalYear}
+              monthIndex={monthIndex}
+              addRecord={addRecord}
+              importRecordBatch={importRecordBatch}
+              editRecord={editRecord}
+              removeRecord={removeRecord}
+              notify={notify}
+              openTrigger={openAddRecordTrigger}
+            />
+          )}
+          {active === 'Bütçe' && (
+            <BudgetPage
+              institution={institution}
+              records={records}
+              budgets={budgets}
+              addBudgetItem={addBudgetItem}
+              removeBudgetItem={removeBudgetItem}
+              range={range}
+              setRange={setRange}
+              fiscalYear={fiscalYear}
+              monthIndex={monthIndex}
+              notify={notify}
+            />
+          )}
+          {active === 'Denetim ve Kalite' && (
+            <AuditPage
+              institution={institution}
+              workspaceId={workspaceId}
+              auditRuns={auditRuns}
+              onRunsChanged={refreshAudits}
+              notify={notify}
+              openNewTrigger={openNewAuditTrigger}
+              userDisplayName={displayName}
+            />
+          )}
+          {active === 'Raporlar' && (
+            <ReportsPage
+              institution={institution}
+              workspaceId={workspaceId}
+              records={records}
+              budgets={budgets}
+              auditRuns={auditRuns}
+              notify={notify}
+              range={range}
+              setRange={setRange}
+              fiscalYear={fiscalYear}
+              monthIndex={monthIndex}
+              onExportAllExcel={exportAllExcel}
+              onExportAllPdf={exportAllPdf}
+            />
+          )}
+          {active === 'Ayarlar' && (
+            <SettingsPage
+              institution={institution}
+              workspaceId={workspaceId}
+              onSave={saveInstitution}
+              onExportAllExcel={exportAllExcel}
+              onExportAllPdf={exportAllPdf}
+              onInstallApp={handleInstallApp}
+              isStandalone={isStandalone}
+              notify={notify}
+            />
+          )}
+          {active === 'Personel' && canManageStaff && (
+            <StaffPage workspaceId={workspaceId} staff={staff} setStaff={setStaff} notify={notify} />
+          )}
+        </div>
+      </main>
+
+      {cmdOpen && (
+        <div className="modal-backdrop" onClick={() => setCmdOpen(false)}>
+          <div className="cmd-modal" onClick={e => e.stopPropagation()} role="dialog" aria-label="Hızlı arama">
+            <div className="cmd-input-row">
+              <Search size={17} color="var(--text-muted)" />
+              <input value={cmdQuery} onChange={e => setCmdQuery(e.target.value)} placeholder="Sayfa, işlem veya finansal kayıt ara…" autoFocus />
+              <button className="icon-btn" onClick={() => setCmdOpen(false)}><X size={16} /></button>
+            </div>
+            <div className="cmd-results">
+              {cmdItems.length === 0 ? (
+                <div style={{ padding: 20, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>Sonuç bulunamadı.</div>
+              ) : cmdItems.map(item => (
+                <button key={item.id} className="cmd-item" onClick={() => { setCmdOpen(false); item.run() }}>
+                  <span>{item.label}</span>
+                  <small>{item.meta}</small>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {installModalOpen && (
+        <div className="modal-backdrop" onClick={() => setInstallModalOpen(false)}>
+          <section className="setup-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+            <button type="button" className="modal-close icon-btn" onClick={() => setInstallModalOpen(false)}><X size={18} /></button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+              <img src="/icon-192-v2.png" alt="Uygulama ikonu" style={{ width: 54, height: 54, borderRadius: 14 }} />
+              <div>
+                <p className="eyebrow" style={{ marginBottom: 2 }}>ANA EKRANA EKLE</p>
+                <h2 style={{ fontSize: 19 }}>iPhone / iPad Kısayolu</h2>
+              </div>
+            </div>
+            <p className="setup-copy">
+              Alt çubuktaki <b>Paylaş (↑)</b> simgesine dokunun ve <b>"Ana Ekrana Ekle"</b> seçeneğini onaylayın.
+            </p>
+            <button className="primary setup-save" onClick={() => setInstallModalOpen(false)}>Tamam</button>
+          </section>
+        </div>
+      )}
+
+      {toast && <div className="toast"><ShieldCheck size={17} />{toast}</div>}
+      {setupOpen && (
+        <InstitutionSetup
+          initial={institution}
+          isEdit={Boolean(workspaceId)}
+          onSave={saveInstitution}
+          onClose={institution ? () => setSetupOpen(false) : null}
+        />
+      )}
+    </div>
+  )
 }
 
-function InstitutionSetup({ initial, onSave, onClose }) {
+function InstitutionSetup({ initial, isEdit, onSave, onClose }) {
   const [name, setName] = useState(initial?.name || '')
   const [type, setType] = useState(initial?.type || '')
-  const [fiscalYear, setFiscalYear] = useState(initial?.fiscalYear || '2026')
+  const [fiscalYear, setFiscalYear] = useState(initial?.fiscalYear || String(new Date().getFullYear()))
   const valid = name.trim().length >= 2 && type && fiscalYear
-  return <div className="modal-backdrop"><section className="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
-    {onClose && <button className="modal-close icon-btn" onClick={onClose} aria-label="Kapat"><X size={18}/></button>}
-    <div className="setup-icon"><Building2 size={23}/></div><p className="eyebrow">İLK KURULUM</p><h2 id="setup-title">Çalışma alanınızı tanımlayın</h2><p className="setup-copy">Kurum bilgileri yalnızca sizin özel odanızda saklanır. Örnek hastane veya hazır finansal kayıt kullanılmaz.</p>
-    <label>Hastane / kurum adı<input value={name} onChange={e => setName(e.target.value)} placeholder="Örn. kurumunuzun adı" autoFocus /></label>
-    <label>Kurum tipi<select value={type} onChange={e => setType(e.target.value)}><option value="">Seçiniz</option><option>Devlet hastanesi</option><option>Şehir hastanesi</option><option>Özel hastane</option><option>Üniversite hastanesi</option><option>Diğer</option></select></label>
-    <label>Mali yıl<select value={fiscalYear} onChange={e => setFiscalYear(e.target.value)}>{['2026','2027','2028'].map(year => <option key={year}>{year}</option>)}</select></label>
-    <button className="primary setup-save" disabled={!valid} onClick={() => onSave({ name: name.trim(), type, fiscalYear })}><ShieldCheck size={17}/> Güvenli çalışma alanını oluştur</button>
-  </section></div>
-}
-function ServerFeaturePending({title}){return <section className="panel feature-pending"><div className="empty-icon"><ShieldCheck size={24}/></div><h2>{title} sunucu bağlantısı bekliyor</h2><p>Bu bölüm, kullanıcı ve oda verilerinin PostgreSQL API’sine taşınması tamamlanana kadar güvenli kullanım için kapalıdır. Mevcut tarayıcı taslakları sunucu kayıtları gibi gösterilmez.</p></section>}
 
-function Dashboard({ notify, records, range }) { const periodRecords=records.filter(item=>range==='Aylık'?item.month==='Ocak 2026':range==='3 Aylık'?['Ocak 2026','Şubat 2026','Mart 2026'].includes(item.month):range==='6 Aylık'?['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026'].includes(item.month):item.month?.endsWith('2026')); const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + Number(item.amount), 0); const expense = periodRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + Number(item.amount), 0); const total = periodRecords.length; return <>
-  <div className="status-strip"><div className="status-dot"></div><span>Veri durumu: <b>Taslak</b></span><span className="separator">·</span><span>Son güncelleme: 8 Aralık 2026, 14:32</span><button onClick={() => notify('Veri kalite görünümü açıldı')}>Veri kalitesini incele <ArrowUpRight size={14}/></button></div>
-  <section className="metric-grid"><Metric label="Toplam gelir" value={`₺ ${income.toLocaleString('tr-TR')}`} change={total ? `${records.filter(item => item.kind === 'Gelir').length} kayıt` : 'Henüz veri yok'} up/><Metric label="Toplam gider" value={`₺ ${expense.toLocaleString('tr-TR')}`} change={total ? `${records.filter(item => item.kind === 'Gider').length} kayıt` : 'Henüz veri yok'} up={false}/><Metric label="Faaliyet dengesi" value={`₺ ${(income-expense).toLocaleString('tr-TR')}`} change={total ? (income >= expense ? 'Pozitif' : 'Negatif') : 'Veri yok'} up={income >= expense}/><Metric label="Gelir / gider" value={expense ? `${(income/expense*100).toLocaleString('tr-TR',{maximumFractionDigits:1})}%` : 'Hesaplanamaz'} change={expense ? 'Dönem oranı' : 'Payda yok'} warning={!expense}/><Metric label="Tahsilat oranı" value="Hesaplanamaz" change="Tahsilat verisi yok" warning/><Metric label="Veri tamlığı" value={total ? 'Taslak' : 'Veri yok'} change={`${total} kayıt`} warning={!total}/></section>
-  <div className="dashboard-grid"><section className="panel chart-panel"><div className="panel-head"><div><p className="eyebrow">FİNANSAL SEYİR</p><h2>Gelir ve gider dengesi</h2></div><span className="report-source">{range} · kayıt verisine göre</span></div><div className="legend"><span><i className="teal"></i> Gelir</span><span><i className="navy"></i> Gider</span><span className="legend-note">₺</span></div>{total ? <TrendChart records={periodRecords}/> : <div className="chart-empty">Seçili dönemde grafik için gelir ve gider kaydı bulunmuyor.</div>}</section><section className="panel balance-panel"><div className="panel-head"><div><p className="eyebrow">KAYITLARA GÖRE</p><h2>Faaliyet dengesi</h2></div></div><div className="balance-value">₺ {(income-expense).toLocaleString('tr-TR')}</div><p className="muted">Gelir eksi gider</p><div className="balance-bar"><span style={{width:`${income+expense ? Math.min(100, income/(income+expense)*100) : 0}%`}}></span></div><div className="bar-labels"><span>Gelir <b>₺ {income.toLocaleString('tr-TR')}</b></span><span>Gider <b>₺ {expense.toLocaleString('tr-TR')}</b></span></div><div className="mini-callout"><div className="callout-icon"><Activity size={17}/></div><div><b>{total ? `${total} kayıt hesaplamaya dahil` : 'Henüz finansal veri yok'}</b><p>{expense > income ? 'Giderler gelirleri aşıyor; dönem ve kalemleri inceleyin.' : total ? 'Sonuç yalnızca girilmiş kayıtları kapsar.' : 'Kayıt eklediğinizde özet burada güncellenecek.'}</p></div></div></section></div>
-  <div className="lower-grid"><section className="panel findings"><div className="panel-head"><div><p className="eyebrow">KARAR DESTEĞİ</p><h2>Öne çıkan bulgular</h2></div></div><div className="data-empty compact-empty"><Activity size={20}/><b>{expense > income && total ? 'Gelir-gider dengesizliği var' : 'Henüz uyarı oluşturulmadı'}</b><span>{expense > income && total ? 'Giderler toplamı gelirlerden yüksek. Kalem bazında inceleyin.' : 'Uyarılar veri ve kurallar bağlandıkça burada gösterilecek.'}</span></div></section><section className="panel audits"><div className="panel-head"><div><p className="eyebrow">DENETİM VE KALİTE</p><h2>Son kontroller</h2></div><button className="text-btn" onClick={() => notify('Denetim listesi açıldı')}>Denetimlere git <ArrowUpRight size={14}/></button></div><div className="data-empty compact-empty"><ClipboardCheck size={20}/><b>Henüz denetim kaydı yok</b><span>Başlatılan denetimler ve açık bulgular burada listelenecek.</span></div><button className="outline wide" onClick={() => notify('Denetim ve Kalite bölümünden yeni denetim başlatın')}><Plus size={16}/> Yeni denetim başlat</button></section></div>
-  <div className="privacy-note"><ShieldCheck size={16}/><span>Bu alan yalnızca sizin özel çalışma odanızdır. Verileriniz başka kullanıcılarla paylaşılmaz.</span><button onClick={() => notify('Güvenlik ayarları açıldı')}>Güvenlik ayarları</button></div>
-</> }
-function Metric({label,value,change,up,warning}) { return <div className="metric"><span className="metric-label">{label}</span><strong>{value}</strong><span className={warning ? 'metric-change warning' : up ? 'metric-change up' : 'metric-change down'}>{!warning && (up ? <ArrowUpRight size={13}/> : <ArrowDownRight size={13}/>)} {change}</span></div> }
-function Finding({icon,tone,title,text,action}) { return <div className="finding"><div className={'finding-icon '+tone}>{icon}</div><div className="finding-body"><b>{title}</b><p>{text}</p></div><button className="finding-action">{action} <ArrowUpRight size={14}/></button></div> }
-function TrendChart({ records }) { const months=['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026']; const short=['Oca','Şub','Mar','Nis','May','Haz']; const values=months.map(month=>({month,income:records.filter(item=>item.month===month&&item.kind==='Gelir').reduce((s,item)=>s+Number(item.amount),0),expense:records.filter(item=>item.month===month&&item.kind==='Gider').reduce((s,item)=>s+Number(item.amount),0)})); const max=Math.max(1,...values.flatMap(item=>[item.income,item.expense])); return <div className="actual-chart">{values.map((item,i)=><div className="actual-month" key={item.month}><div className="actual-bars"><i className="actual-income" style={{height:`${item.income?Math.max(3,item.income/max*100):0}%`}}/><i className="actual-expense" style={{height:`${item.expense?Math.max(3,item.expense/max*100):0}%`}}/></div><span>{short[i]}</span></div>)}</div> }
-function DataCenter({ records, addRecord, removeRecord, notify }) {
+  return (
+    <div className="modal-backdrop">
+      <section className="setup-modal" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+        {onClose && <button className="modal-close icon-btn" onClick={onClose} aria-label="Kapat"><X size={18} /></button>}
+        <div className="setup-icon"><Building2 size={23} /></div>
+        <p className="eyebrow">{isEdit ? 'ÇALIŞMA ALANI AYARLARI' : 'İLK KURULUM'}</p>
+        <h2 id="setup-title">{isEdit ? 'Çalışma alanınızı güncelleyin' : 'Çalışma alanınızı tanımlayın'}</h2>
+        <p className="setup-copy">Kurum bilgileri yalnızca sizin özel odanızda saklanır. Örnek hastane veya hazır finansal kayıt kullanılmaz.</p>
+        <label>Hastane / kurum adı<input value={name} onChange={e => setName(e.target.value)} placeholder="Örn. kurumunuzun adı" autoFocus /></label>
+        <label>
+          Kurum tipi
+          <select value={type} onChange={e => setType(e.target.value)}>
+            <option value="">Seçiniz</option>
+            <option>Devlet hastanesi</option>
+            <option>Şehir hastanesi</option>
+            <option>Özel hastane</option>
+            <option>Üniversite hastanesi</option>
+            <option>Diğer</option>
+          </select>
+        </label>
+        <label>
+          Mali yıl
+          <select value={fiscalYear} onChange={e => setFiscalYear(e.target.value)}>
+            {['2025', '2026', '2027', '2028'].map(year => <option key={year}>{year}</option>)}
+          </select>
+        </label>
+        <button className="primary setup-save" disabled={!valid} onClick={() => onSave({ name: name.trim(), type, fiscalYear })}>
+          <ShieldCheck size={17} /> {isEdit ? 'Değişiklikleri kaydet' : 'Güvenli çalışma alanını oluştur'}
+        </button>
+      </section>
+    </div>
+  )
+}
+
+function Dashboard({ records, budgets, auditRuns, range, fiscalYear, monthIndex, onNavigate, onStartAudit }) {
+  const allowedMonths = getAllowedMonths(range, fiscalYear, monthIndex)
+  const periodRecords = records.filter(item => allowedMonths.includes(item.month))
+  const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + item.amount, 0)
+  const expense = periodRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + item.amount, 0)
+  const collection = periodRecords
+    .filter(item => item.kind === 'Gelir' && (item.category === 'Tahsilat' || item.measurementBasis === 'cash'))
+    .reduce((sum, item) => sum + item.amount, 0)
+  const budgetTotal = budgets.filter(b => allowedMonths.includes(b.month)).reduce((sum, b) => sum + b.amount, 0)
+  const total = periodRecords.length
+  const latestUpdate = records[0]?.updatedAt ? new Date(records[0].updatedAt).toLocaleString('tr-TR', { dateStyle: 'medium', timeStyle: 'short' }) : 'Henüz kayıt yok'
+  const openFindings = auditRuns.reduce((s, r) => s + Number(r.open_findings_count || 0), 0)
+
+  return (
+    <>
+      <div className="status-strip">
+        <div className="status-dot"></div>
+        <span>Veri durumu: <b>{records.length ? 'Aktif · Sunucu' : 'Veri bekleniyor'}</b></span>
+        <span className="separator">·</span>
+        <span>Son güncelleme: {latestUpdate}</span>
+        <button onClick={() => onNavigate('Gelir-Gider')}>Kayıtları incele <ArrowUpRight size={14} /></button>
+      </div>
+
+      <section className="metric-grid">
+        <Metric label="Toplam gelir" value={`₺ ${income.toLocaleString('tr-TR')}`} change={total ? `${periodRecords.filter(i => i.kind === 'Gelir').length} kayıt` : 'Henüz veri yok'} up />
+        <Metric label="Toplam gider" value={`₺ ${expense.toLocaleString('tr-TR')}`} change={total ? `${periodRecords.filter(i => i.kind === 'Gider').length} kayıt` : 'Henüz veri yok'} up={false} />
+        <Metric label="Faaliyet dengesi" value={`₺ ${(income - expense).toLocaleString('tr-TR')}`} change={total ? (income >= expense ? 'Pozitif' : 'Negatif') : 'Veri yok'} up={income >= expense} />
+        <Metric label="Gelir / gider" value={expense ? `${(income / expense * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%` : 'Hesaplanamaz'} change={expense ? 'Dönem oranı' : 'Payda yok'} warning={!expense} />
+        <Metric label="Tahsilat oranı" value={income > 0 && collection > 0 ? `${(collection / income * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%` : 'Hesaplanamaz'} change={collection > 0 ? `₺ ${collection.toLocaleString('tr-TR')} tahsilat` : 'Tahsilat verisi yok'} warning={!(income > 0 && collection > 0)} up />
+        <Metric label="Veri tamlığı" value={total ? 'Aktif' : 'Veri yok'} change={`${total} kayıt (${getPeriodHeading(range, fiscalYear, monthIndex)})`} warning={!total} up />
+      </section>
+
+      <div className="dashboard-grid">
+        <section className="panel chart-panel">
+          <div className="panel-head">
+            <div><p className="eyebrow">FİNANSAL SEYİR · {fiscalYear}</p><h2>Gelir ve gider dengesi</h2></div>
+            <span className="report-source">{range} · etkileşimli grafik</span>
+          </div>
+          <div className="legend"><span><i className="teal"></i> Gelir</span><span><i className="navy"></i> Gider</span><span className="legend-note">Detay için çubukların üzerine gelin</span></div>
+          {records.some(r => r.month?.endsWith(fiscalYear))
+            ? <InteractiveTrendChart records={records} fiscalYear={fiscalYear} />
+            : <div className="chart-empty">{fiscalYear} mali yılı için grafik verisi bulunmuyor.</div>}
+        </section>
+
+        <section className="panel balance-panel">
+          <div className="panel-head"><div><p className="eyebrow">KAYITLARA GÖRE</p><h2>Faaliyet dengesi</h2></div></div>
+          <div className="balance-value">₺ {(income - expense).toLocaleString('tr-TR')}</div>
+          <p className="muted">Gelir eksi gider ({getPeriodHeading(range, fiscalYear, monthIndex)})</p>
+          <div className="balance-bar"><span style={{ width: `${income + expense ? Math.min(100, income / (income + expense) * 100) : 0}%` }}></span></div>
+          <div className="bar-labels"><span>Gelir <b>₺ {income.toLocaleString('tr-TR')}</b></span><span>Gider <b>₺ {expense.toLocaleString('tr-TR')}</b></span></div>
+          <div className="mini-callout">
+            <div className="callout-icon"><Activity size={17} /></div>
+            <div>
+              <b>{total ? `${total} kayıt hesaplamaya dahil` : 'Henüz finansal veri yok'}</b>
+              <p>{expense > income ? 'Giderler gelirleri aşıyor; dönem ve kalemleri inceleyin.' : total ? 'Sonuç seçili dönem kayıtlarını kapsar.' : 'Kayıt eklediğinizde özet burada güncellenecek.'}</p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <div className="lower-grid">
+        <section className="panel findings">
+          <div className="panel-head"><div><p className="eyebrow">KARAR DESTEĞİ</p><h2>Öne çıkan bulgular</h2></div></div>
+          {expense > income && total > 0 && (
+            <Finding icon={<AlertTriangle size={16} />} tone="red" title="Gelir-gider dengesizliği" text={`Giderler gelirleri ₺ ${(expense - income).toLocaleString('tr-TR')} aşıyor.`} action="İncele" onClick={() => onNavigate('Gelir-Gider')} />
+          )}
+          {budgetTotal > 0 && expense > budgetTotal && (
+            <Finding icon={<BarChart3 size={16} />} tone="amber" title="Bütçe aşımı tespit edildi" text={`Gerçekleşen giderler bütçeyi ₺ ${(expense - budgetTotal).toLocaleString('tr-TR')} aştı.`} action="Bütçeye git" onClick={() => onNavigate('Bütçe')} />
+          )}
+          {openFindings > 0 && (
+            <Finding icon={<ClipboardCheck size={16} />} tone="amber" title={`${openFindings} açık denetim bulgusu`} text="Kapatılmamış kalite ve denetim bulguları aksiyon bekliyor." action="Denetime git" onClick={() => onNavigate('Denetim ve Kalite')} />
+          )}
+          {!(expense > income && total > 0) && !(budgetTotal > 0 && expense > budgetTotal) && openFindings === 0 && (
+            <div className="data-empty compact-empty">
+              <CheckCircle2 size={22} />
+              <b>Kritik uyarı bulunmuyor</b>
+              <span>Mali sapma veya açık denetim bulgusu oluştuğunda burada listelenecek.</span>
+            </div>
+          )}
+        </section>
+
+        <section className="panel audits">
+          <div className="panel-head">
+            <div><p className="eyebrow">DENETİM VE KALİTE</p><h2>Son kontroller</h2></div>
+            <button className="text-btn" onClick={() => onNavigate('Denetim ve Kalite')}>Denetimlere git <ArrowUpRight size={14} /></button>
+          </div>
+          {auditRuns.length === 0 ? (
+            <div className="data-empty compact-empty">
+              <ClipboardCheck size={22} />
+              <b>Henüz denetim kaydı yok</b>
+              <span>Başlatılan denetimler ve açık bulgular burada listelenecek.</span>
+            </div>
+          ) : (
+            auditRuns.slice(0, 3).map(run => (
+              <div className="audit-row" key={run.id}>
+                <span className="source-dot"></span>
+                <div className="audit-copy">
+                  <b>{run.department} · {run.scope}</b>
+                  <span>{run.fieldwork_date} · {run.answer_count || 0} yanıt · {run.inspector_label}</span>
+                </div>
+                <span className={`pill ${Number(run.open_findings_count) > 0 ? 'red' : 'green'}`}>
+                  {Number(run.open_findings_count) > 0 ? `${run.open_findings_count} bulgu` : 'Temiz'}
+                </span>
+              </div>
+            ))
+          )}
+          <button className="outline wide" onClick={onStartAudit}><Plus size={16} /> Yeni denetim başlat</button>
+        </section>
+      </div>
+
+      <div className="privacy-note">
+        <ShieldCheck size={16} />
+        <span>Bu alan yalnızca sizin özel çalışma odanızdır. Verileriniz başka kullanıcılarla paylaşılmaz.</span>
+        <button onClick={() => onNavigate('Ayarlar')}>Ayarlar ve yedekleme</button>
+      </div>
+    </>
+  )
+}
+
+function Metric({ label, value, change, up, warning }) {
+  return (
+    <div className="metric">
+      <span className="metric-label">{label}</span>
+      <strong>{value}</strong>
+      <span className={warning ? 'metric-change warning' : up ? 'metric-change up' : 'metric-change down'}>
+        {!warning && (up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />)} {change}
+      </span>
+    </div>
+  )
+}
+
+function Finding({ icon, tone, title, text, action, onClick }) {
+  return (
+    <div className="finding">
+      <div className={`finding-icon ${tone}`}>{icon}</div>
+      <div className="finding-body"><b>{title}</b><p>{text}</p></div>
+      <button className="finding-action" onClick={onClick}>{action} <ArrowUpRight size={14} /></button>
+    </div>
+  )
+}
+
+function FinanceHubPage({ institution, records, range, setRange, fiscalYear, monthIndex, addRecord, importRecordBatch, editRecord, removeRecord, notify, openTrigger }) {
+  const yearMonths = getMonthsForYear(fiscalYear)
   const [formOpen, setFormOpen] = useState(false)
+  const [editingId, setEditingId] = useState(null)
+  const [voidTarget, setVoidTarget] = useState(null)
+  const [voidReason, setVoidReason] = useState('')
   const [kind, setKind] = useState('Gider')
   const [category, setCategory] = useState('Elektrik')
   const [customCategory, setCustomCategory] = useState('')
   const [amount, setAmount] = useState('')
-  const [month, setMonth] = useState('Ocak 2026')
+  const [month, setMonth] = useState(yearMonths[new Date().getMonth()] || yearMonths[0])
   const [unit, setUnit] = useState('Genel yönetim')
+  const [measurementBasis, setMeasurementBasis] = useState('accrual')
   const [importRows, setImportRows] = useState(null)
-  const totalIncome = records.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + Number(item.amount), 0)
-  const totalExpense = records.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + Number(item.amount), 0)
+  const [importing, setImporting] = useState(false)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [kindFilter, setKindFilter] = useState('Tümü')
+  const [scopeMode, setScopeMode] = useState('period')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    if (openTrigger > 0) openCreateModal()
+  }, [openTrigger])
+
+  const openCreateModal = () => {
+    setEditingId(null)
+    setKind('Gider')
+    setCategory('Elektrik')
+    setCustomCategory('')
+    setAmount('')
+    setMonth(yearMonths[new Date().getMonth()] || yearMonths[0])
+    setUnit('Genel yönetim')
+    setMeasurementBasis('accrual')
+    setFormOpen(true)
+  }
+
+  const openEditModal = record => {
+    const list = record.kind === 'Gelir' ? incomeCategories : expenseCategories
+    setEditingId(record.id)
+    setKind(record.kind)
+    if (list.includes(record.category)) {
+      setCategory(record.category)
+      setCustomCategory('')
+    } else {
+      setCategory('Diğer')
+      setCustomCategory(record.category)
+    }
+    setAmount(String(record.amount))
+    setMonth(record.month || yearMonths[0])
+    setUnit(record.unit || 'Genel yönetim')
+    setMeasurementBasis(record.measurementBasis || 'accrual')
+    setFormOpen(true)
+  }
+
+  const allowedMonths = getAllowedMonths(range, fiscalYear, monthIndex)
+  const periodLabel = scopeMode === 'all' ? 'Tüm Kayıtlar' : getPeriodHeading(range, fiscalYear, monthIndex)
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLocaleLowerCase('tr-TR')
+    return records.filter(r =>
+      (scopeMode === 'all' || allowedMonths.includes(r.month)) &&
+      (kindFilter === 'Tümü' || r.kind === kindFilter) &&
+      (!q || `${r.category} ${r.unit} ${r.month} ${r.source}`.toLocaleLowerCase('tr-TR').includes(q))
+    )
+  }, [records, scopeMode, allowedMonths, kindFilter, searchQuery])
+
+  const totalIncome = filteredRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + item.amount, 0)
+  const totalExpense = filteredRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + item.amount, 0)
   const selectedCategory = category === 'Diğer' ? customCategory.trim() : category
-  const submit = (event) => { event.preventDefault(); if (!amount || Number(amount) <= 0 || !selectedCategory) return; addRecord({ kind, category: selectedCategory, amount: Number(amount), month, unit, source: 'Manuel giriş' }); setAmount(''); setCustomCategory(''); setFormOpen(false) }
-  const parseCsv = async event => { const file=event.target.files?.[0]; if(!file)return; const text=await file.text(); const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).filter(Boolean); const parseLine=line=>line.split(/[;,\t]/).map(value=>value.trim().replace(/^"|"$/g,'')); const headers=parseLine(lines[0]||'').map(value=>value.toLocaleLowerCase('tr-TR')); const kindIndex=headers.findIndex(v=>['tür','tur','type'].includes(v)); const categoryIndex=headers.findIndex(v=>['kalem','kategori','category'].includes(v)); const amountIndex=headers.findIndex(v=>['tutar','amount','tl'].includes(v)); const monthIndex=headers.findIndex(v=>['dönem','donem','ay','month'].includes(v)); const unitIndex=headers.findIndex(v=>['birim','maliyet merkezi','unit'].includes(v)); if(kindIndex<0||categoryIndex<0||amountIndex<0){setImportRows({valid:[],errors:['Başlık satırında Tür, Kalem ve Tutar sütunları zorunludur.'],file:file.name});return} const valid=[]; const errors=[]; lines.slice(1).forEach((line,index)=>{const cols=parseLine(line);const kindValue=cols[kindIndex]?.toLocaleLowerCase('tr-TR');const value=Number((cols[amountIndex]||'').replace(/\./g,'').replace(',','.'));if(!['gelir','gider'].includes(kindValue)||!cols[categoryIndex]||!Number.isFinite(value)||value<=0){errors.push(`${index+2}. satır: tür, kalem veya tutar geçersiz.`);return}valid.push({kind:kindValue==='gelir'?'Gelir':'Gider',category:cols[categoryIndex],amount:value,month:cols[monthIndex]||'Ocak 2026',unit:cols[unitIndex]||'Belirtilmedi',source:`CSV: ${file.name}`})});setImportRows({valid,errors,file:file.name}) }
-  return <>
-    <div className="data-summary"><div><span>Bu odada kayıt</span><b>{records.length}</b></div><div><span>Toplam gelir</span><b className="positive">₺ {totalIncome.toLocaleString('tr-TR')}</b></div><div><span>Toplam gider</span><b>₺ {totalExpense.toLocaleString('tr-TR')}</b></div><div><span>Veri durumu</span><b className="warning-text">{records.length ? 'Taslak' : 'Veri yok'}</b></div></div>
-    <section className="panel data-panel"><div className="panel-head"><div><p className="eyebrow">AYLIK VE AYRINTILI GİRİŞ</p><h2>Finansal kayıtlar</h2></div><div className="data-actions"><label className="outline upload-button"><Upload size={15}/> CSV içe aktar<input type="file" accept=".csv,text/csv" onChange={parseCsv}/></label><button className="primary" onClick={() => setFormOpen(true)}><Plus size={16}/> Kayıt ekle</button></div></div>{importRows && <div className="import-preview"><div><b>{importRows.file} · içe aktarım önizlemesi</b><span>{importRows.valid.length} geçerli satır · {importRows.errors.length} hatalı satır</span></div>{importRows.errors.map(error=><small className="import-error" key={error}>{error}</small>)}<div className="import-actions"><button className="outline" onClick={()=>setImportRows(null)}>İptal</button><button className="primary" disabled={!importRows.valid.length} onClick={()=>{importRows.valid.forEach(addRecord);setImportRows(null);notify('Geçerli CSV satırları kaydedildi')}}>Geçerli satırları kaydet</button></div></div>}{records.length === 0 ? <div className="data-empty"><Database size={23}/><b>Henüz finansal kayıt yok</b><span>İlk kaydınızı ekleyin veya CSV dosyanızı önizlemeye alın.</span><button className="text-btn" onClick={() => setFormOpen(true)}>Aylık giriş başlat <ArrowUpRight size={14}/></button></div> : <div className="record-table"><div className="record-head"><span>Tür / Kalem</span><span>Dönem</span><span>Birim</span><span>Tutar</span><span></span></div>{records.map(record => <div className="record-row" key={record.id}><div><b>{record.category}</b><small>{record.kind} · {record.source}</small></div><span>{record.month}</span><span>{record.unit}</span><strong className={record.kind === 'Gelir' ? 'positive' : ''}>₺ {Number(record.amount).toLocaleString('tr-TR')}</strong><button className="icon-btn danger" aria-label="Kaydı sil" onClick={() => removeRecord(record.id)}><Trash2 size={15}/></button></div>)}</div>}</section>
-    {formOpen && <div className="modal-backdrop"><form className="setup-modal record-form" onSubmit={submit}><button type="button" className="modal-close icon-btn" onClick={() => setFormOpen(false)}><X size={18}/></button><div className="setup-icon"><WalletCards size={23}/></div><p className="eyebrow">YENİ FİNANSAL KAYIT</p><h2>Aylık kayıt ekle</h2><p className="setup-copy">Gelir veya gider kalemini seçin. Listede bulunmayan bir kalem için en sondaki Diğer seçeneğini kullanabilirsiniz.</p><label>Olay türü<select value={kind} onChange={e => { const nextKind = e.target.value; setKind(nextKind); setCategory(nextKind === 'Gelir' ? incomeCategories[0] : expenseCategories[0]); setCustomCategory('') }}><option>Gider</option><option>Gelir</option></select></label><label>Gelir / gider kalemi<select value={category} onChange={e => { setCategory(e.target.value); if (e.target.value !== 'Diğer') setCustomCategory('') }}>{(kind === 'Gelir' ? incomeCategories : expenseCategories).map(item => <option key={item}>{item}</option>)}</select></label>{category === 'Diğer' && <label>Yeni kalem adı<input value={customCategory} onChange={e => setCustomCategory(e.target.value)} placeholder="Kalem adını yazın" autoFocus required /></label>}<label>Tutar (TL)<input type="number" min="0.01" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" required /></label><label>Dönem<select value={month} onChange={e => setMonth(e.target.value)}>{['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026'].map(item => <option key={item}>{item}</option>)}</select></label><label>Birim / maliyet merkezi<input value={unit} onChange={e => setUnit(e.target.value)} required /></label><button className="primary setup-save" disabled={!selectedCategory}><CheckCircle2 size={17}/> Taslak kaydet</button></form></div>}
-  </>
+
+  const categories = useMemo(() => {
+    return [...new Set(filteredRecords.map(item => `${item.kind}|${item.category}`))]
+      .map(key => {
+        const [type, name] = key.split('|')
+        const matches = filteredRecords.filter(item => item.kind === type && item.category === name)
+        return { type, name, total: matches.reduce((s, i) => s + i.amount, 0), count: matches.length }
+      })
+      .sort((a, b) => b.total - a.total)
+  }, [filteredRecords])
+
+  const downloadSampleCsv = () => {
+    const sample = [
+      'Tür;Kalem;Tutar;Dönem;Birim',
+      `Gelir;Acil poliklinik;245000;Ocak ${fiscalYear};Acil Servis`,
+      `Gider;Elektrik;68400;Ocak ${fiscalYear};Teknik Hizmetler`,
+      `Gider;Tıbbi sarf;112500;Şubat ${fiscalYear};Ameliyathane`,
+    ].join('\n')
+    const link = document.createElement('a')
+    link.href = URL.createObjectURL(new Blob(['\uFEFF' + sample], { type: 'text/csv;charset=utf-8' }))
+    link.download = `ornek-finansal-sablon-${fiscalYear}.csv`
+    link.click()
+    URL.revokeObjectURL(link.href)
+    notify('Örnek CSV şablonu indirildi')
+  }
+
+  const handleExportPdf = () => {
+    exportExecutivePdf({
+      title: 'Gelir-Gider Raporu',
+      subtitle: `Dönem: ${periodLabel} · ${filteredRecords.length} kayıt`,
+      institution,
+      metrics: [
+        { label: 'Toplam Gelir', value: `₺ ${totalIncome.toLocaleString('tr-TR')}` },
+        { label: 'Toplam Gider', value: `₺ ${totalExpense.toLocaleString('tr-TR')}` },
+        { label: 'Faaliyet Dengesi', value: `₺ ${(totalIncome - totalExpense).toLocaleString('tr-TR')}` },
+        { label: 'Kayıt Sayısı', value: String(filteredRecords.length) },
+      ],
+      sections: [
+        {
+          title: 'Gelir ve Gider Hareketleri',
+          columns: ['Dönem', 'Tür', 'Kalem', 'Birim', 'Tutar (TL)', 'Kaynak'],
+          rows: filteredRecords.map(r => [r.month, r.kind, r.category, r.unit, `₺ ${r.amount.toLocaleString('tr-TR')}`, r.source]),
+        },
+      ],
+    })
+  }
+
+  const submit = async event => {
+    event.preventDefault()
+    if (saving || !amount || Number(amount) <= 0 || !selectedCategory) return
+    setSaving(true)
+    const payload = { kind, category: selectedCategory, amount: Number(amount), month, unit, measurementBasis, source: 'Manuel giriş' }
+    const ok = await (editingId ? editRecord(editingId, payload) : addRecord(payload)).finally(() => setSaving(false))
+    if (ok) {
+      if (!editingId) notify('Kayıt güvenli çalışma alanına kaydedildi')
+      setFormOpen(false)
+      setEditingId(null)
+      setAmount('')
+      setCustomCategory('')
+    }
+  }
+
+  const confirmVoid = async event => {
+    event.preventDefault()
+    if (saving || !voidTarget || voidReason.trim().length < 5) return
+    setSaving(true)
+    const ok = await removeRecord(voidTarget.id, voidReason.trim()).finally(() => setSaving(false))
+    if (ok) {
+      setVoidTarget(null)
+      setVoidReason('')
+    }
+  }
+
+  const parseCsv = async event => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    let rows
+    try { rows = parseCsv(await file.text()) } catch (error) { notify(error.message); return }
+    const headers = rows[0].map(value => value.toLocaleLowerCase('tr-TR'))
+    const kindIndex = headers.findIndex(v => ['tür', 'tur', 'type'].includes(v))
+    const categoryIndex = headers.findIndex(v => ['kalem', 'kategori', 'category'].includes(v))
+    const amountIndex = headers.findIndex(v => ['tutar', 'amount', 'tl'].includes(v))
+    const monthIndex = headers.findIndex(v => ['dönem', 'donem', 'ay', 'month'].includes(v))
+    const unitIndex = headers.findIndex(v => ['birim', 'maliyet merkezi', 'unit'].includes(v))
+    if (kindIndex < 0 || categoryIndex < 0 || amountIndex < 0) {
+      setImportRows({ valid: [], errors: ['Başlık satırında Tür, Kalem ve Tutar sütunları zorunludur.'], file: file.name })
+      return
+    }
+    const valid = []
+    const errors = []
+    rows.slice(1).forEach((cols, index) => {
+      const kindValue = cols[kindIndex]?.toLocaleLowerCase('tr-TR')
+      const value = parseMoney(cols[amountIndex])
+      const rawMonth = cols[monthIndex] || yearMonths[0]
+      const iso = monthLabelToIso(rawMonth, fiscalYear)
+      if (cols.length !== headers.length || !['gelir', 'gider'].includes(kindValue) || !cols[categoryIndex] || !Number.isFinite(value) || value <= 0 || !iso) {
+        errors.push(`${index + 2}. satır: tür, kalem, dönem veya tutar geçersiz.`)
+        return
+      }
+      valid.push({
+        kind: kindValue === 'gelir' ? 'Gelir' : 'Gider',
+        category: cols[categoryIndex],
+        amount: value,
+        month: isoToMonthLabel(iso),
+        unit: cols[unitIndex] || 'Belirtilmedi',
+        source: `CSV: ${file.name}`,
+      })
+    })
+    setImportRows({ valid, errors, file: file.name })
+  }
+
+  const commitImport = async () => {
+    if (!importRows?.valid.length || importing) return
+    setImporting(true)
+    let okCount = 0
+    let failCount = 0
+    const failed = []
+    for (let i = 0; i < importRows.valid.length; i += 100) {
+      const batch = importRows.valid.slice(i, i + 100)
+      const ok = await importRecordBatch(batch)
+      if (ok) okCount += batch.length
+      else { failCount += batch.length; failed.push(...batch) }
+    }
+    setImporting(false)
+    setImportRows(failed.length ? { ...importRows, valid: failed } : null)
+    notify(failCount ? `${okCount} satır kaydedildi, ${failCount} satır başarısız oldu.` : `${okCount} CSV satırı sunucuya kaydedildi.`)
+  }
+
+  return (
+    <>
+      <div className="report-toolbar">
+        <div><p className="eyebrow">GELİR-GİDER VE VERİ YÖNETİMİ · {periodLabel}</p><h2>Kayıtlar ve kalem dağılımı</h2></div>
+        <div className="range-tabs">
+          <button className={scopeMode === 'all' ? 'range-tab active' : 'range-tab'} onClick={() => setScopeMode('all')}>Tümü ({records.length})</button>
+          {['Aylık', '3 Aylık', '6 Aylık', 'Yıllık'].map(item => (
+            <button key={item} className={scopeMode === 'period' && range === item ? 'range-tab active' : 'range-tab'} onClick={() => { setScopeMode('period'); setRange(item) }}>{item}</button>
+          ))}
+          <button className="outline" onClick={() => { exportFinancialExcel({ institution, records: filteredRecords, periodLabel }); notify('Gelir-Gider Excel (.xlsx) indirildi') }}><FileSpreadsheet size={15} /> Excel</button>
+          <button className="outline" onClick={handleExportPdf}><Printer size={15} /> PDF</button>
+        </div>
+      </div>
+
+      <div className="data-summary">
+        <div><span>Gösterilen kayıt</span><b>{filteredRecords.length}</b></div>
+        <div><span>Toplam gelir</span><b className="positive">₺ {totalIncome.toLocaleString('tr-TR')}</b></div>
+        <div><span>Toplam gider</span><b>₺ {totalExpense.toLocaleString('tr-TR')}</b></div>
+        <div><span>Faaliyet dengesi</span><b className={totalIncome >= totalExpense ? 'positive' : 'negative'}>₺ {(totalIncome - totalExpense).toLocaleString('tr-TR')}</b></div>
+      </div>
+
+      {filteredRecords.length > 0 && (
+        <div className="settings-grid" style={{ marginBottom: 18 }}>
+          <section className="panel">
+            <div className="panel-head"><div><p className="eyebrow">GİDER DAĞILIMI</p><h2>En yüksek gider kalemleri</h2></div></div>
+            <CategoryDonut items={categories.filter(c => c.type === 'Gider')} emptyText="Seçili görünümde gider kaydı yok." />
+          </section>
+          <section className="panel">
+            <div className="panel-head"><div><p className="eyebrow">GELİR DAĞILIMI</p><h2>En yüksek gelir kalemleri</h2></div></div>
+            <CategoryDonut items={categories.filter(c => c.type === 'Gelir')} emptyText="Seçili görünümde gelir kaydı yok." />
+          </section>
+        </div>
+      )}
+
+      <section className="panel data-panel">
+        <div className="panel-head">
+          <div><p className="eyebrow">KAYIT YÖNETİMİ</p><h2>Gelir ve gider hareketleri</h2></div>
+          <div className="data-actions">
+            <button className="outline" onClick={downloadSampleCsv}><Download size={14} /> Örnek CSV</button>
+            <label className="outline upload-button"><Upload size={14} /> CSV içe aktar<input type="file" accept=".csv,text/csv" onChange={parseCsv} /></label>
+            <button className="primary" onClick={openCreateModal}><Plus size={16} /> Kayıt ekle</button>
+          </div>
+        </div>
+
+        <div className="filter-bar">
+          <div className="filter-search">
+            <Search size={15} color="var(--text-muted)" />
+            <input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="Kalem, birim, dönem veya kaynak ara…" />
+          </div>
+          <select className="kind-filter" value={kindFilter} onChange={e => setKindFilter(e.target.value)}>
+            <option value="Tümü">Tüm türler</option>
+            <option value="Gelir">Yalnız Gelir</option>
+            <option value="Gider">Yalnız Gider</option>
+          </select>
+        </div>
+
+        {importRows && (
+          <div className="import-preview">
+            <div>
+              <b>{importRows.file} · içe aktarım önizlemesi</b>
+              <span>{importRows.valid.length} geçerli satır · {importRows.errors.length} hatalı satır</span>
+            </div>
+            {importRows.errors.slice(0, 10).map(error => <small className="import-error" key={error}>{error}</small>)}
+            <div className="import-actions">
+              <button className="outline" disabled={importing} onClick={() => setImportRows(null)}>İptal</button>
+              <button className="primary" disabled={!importRows.valid.length || importing} onClick={commitImport}>
+                {importing ? 'Kaydediliyor…' : 'Geçerli satırları kaydet'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {filteredRecords.length === 0 ? (
+          <div className="data-empty">
+            <Database size={26} />
+            <b>{records.length === 0 ? 'Henüz finansal kayıt yok' : 'Seçili dönemde / filtrede kayıt bulunamadı'}</b>
+            <span>{records.length === 0 ? 'İlk kaydınızı ekleyin veya örnek CSV şablonunu indirip toplu aktarın.' : 'Üstten "Tümü" sekmesine geçerek diğer aylardaki kayıtları görebilirsiniz.'}</span>
+            {records.length === 0 && <button className="text-btn" onClick={openCreateModal}>İlk kaydı ekle <ArrowUpRight size={14} /></button>}
+          </div>
+        ) : (
+          <div className="record-table">
+            <div className="record-head"><span>Tür / Kalem</span><span>Dönem</span><span>Birim</span><span>Tutar</span><span>İşlem</span></div>
+            {filteredRecords.map(record => (
+              <div className="record-row" key={record.id}>
+                <div><b>{record.category}</b><small>{record.kind} · {record.source}</small></div>
+                <span>{record.month}</span>
+                <span>{record.unit}</span>
+                <strong className={record.kind === 'Gelir' ? 'positive' : ''}>₺ {record.amount.toLocaleString('tr-TR')}</strong>
+                <div className="record-actions">
+                  <button className="icon-btn" aria-label="Kaydı düzenle" onClick={() => openEditModal(record)}><Edit3 size={15} /></button>
+                  <button className="icon-btn danger" aria-label="Kaydı iptal et" onClick={() => { setVoidTarget(record); setVoidReason('') }}><Trash2 size={15} /></button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {formOpen && (
+        <div className="modal-backdrop">
+          <form className="setup-modal record-form" onSubmit={submit}>
+            <button type="button" className="modal-close icon-btn" onClick={() => setFormOpen(false)}><X size={18} /></button>
+            <div className="setup-icon"><WalletCards size={23} /></div>
+            <p className="eyebrow">{editingId ? 'KAYIT DÜZENLEME' : 'YENİ FİNANSAL KAYIT'}</p>
+            <h2>{editingId ? 'Finansal kaydı güncelle' : 'Aylık kayıt ekle'}</h2>
+            <p className="setup-copy">Gelir veya gider kalemini seçin. Listede bulunmayan bir kalem için Diğer seçeneğini kullanabilirsiniz.</p>
+            <label>
+              Olay türü
+              <select value={kind} onChange={e => { const next = e.target.value; setKind(next); setCategory(next === 'Gelir' ? incomeCategories[0] : expenseCategories[0]); setCustomCategory('') }}>
+                <option>Gider</option>
+                <option>Gelir</option>
+              </select>
+            </label>
+            <label>
+              Gelir / gider kalemi
+              <select value={category} onChange={e => { setCategory(e.target.value); if (e.target.value !== 'Diğer') setCustomCategory('') }}>
+                {(kind === 'Gelir' ? incomeCategories : expenseCategories).map(item => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            {category === 'Diğer' && (
+              <label>Yeni kalem adı<input value={customCategory} onChange={e => setCustomCategory(e.target.value)} placeholder="Kalem adını yazın" autoFocus required /></label>
+            )}
+            <label>Tutar (TL)<input type="number" min="0.01" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" required /></label>
+            <label>
+              Dönem
+              <select value={month} onChange={e => setMonth(e.target.value)}>
+                {yearMonths.map(item => <option key={item}>{item}</option>)}
+              </select>
+            </label>
+            <label>
+              Ölçüm esası
+              <select value={measurementBasis} onChange={e => setMeasurementBasis(e.target.value)}>
+                <option value="accrual">Tahakkuk esası</option>
+                <option value="cash">Nakit / tahsilat esası</option>
+              </select>
+            </label>
+            <label>Birim / maliyet merkezi<input value={unit} onChange={e => setUnit(e.target.value)} required /></label>
+            <button className="primary setup-save" disabled={saving || !selectedCategory}>
+              <CheckCircle2 size={17} /> {editingId ? 'Değişiklikleri kaydet' : 'Kaydı oluştur'}
+            </button>
+          </form>
+        </div>
+      )}
+
+      {voidTarget && (
+        <div className="modal-backdrop">
+          <form className="setup-modal" onSubmit={confirmVoid}>
+            <button type="button" className="modal-close icon-btn" onClick={() => setVoidTarget(null)}><X size={18} /></button>
+            <div className="setup-icon"><AlertTriangle size={23} /></div>
+            <p className="eyebrow">GEREKÇELİ İPTAL (VOID)</p>
+            <h2>Kaydı iptal et</h2>
+            <p className="setup-copy">
+              <b>{voidTarget.category}</b> ({voidTarget.month} · ₺ {voidTarget.amount.toLocaleString('tr-TR')}) kaydı silinmez, revizyon geçmişi korunarak iptal edilir.
+            </p>
+            <label>
+              İptal gerekçesi (en az 5 karakter)
+              <input value={voidReason} onChange={e => setVoidReason(e.target.value)} placeholder="Örn. Hatalı tutar girişi nedeniyle düzeltme" minLength={5} required autoFocus />
+            </label>
+            <button className="primary setup-save" disabled={saving || voidReason.trim().length < 5}>
+              <Trash2 size={16} /> Kaydı gerekçeli iptal et
+            </button>
+          </form>
+        </div>
+      )}
+    </>
+  )
 }
-function AuditPage({ notify, demo = false, userId = 'demo' }) {
-  const answerStorageKey = `hastane-yonetim-audit-answers:${userId}`
-  const evidenceStorageKey = `hastane-yonetim-audit-evidence:${userId}`
+
+function BudgetPage({ institution, records, budgets, addBudgetItem, removeBudgetItem, range, setRange, fiscalYear, monthIndex, notify }) {
+  const yearMonths = getMonthsForYear(fiscalYear)
+  const [category, setCategory] = useState('Elektrik')
+  const [amount, setAmount] = useState('')
+  const [month, setMonth] = useState(yearMonths[monthIndex] || yearMonths[0])
+
+  useEffect(() => {
+    setMonth(yearMonths[monthIndex] || yearMonths[0])
+  }, [fiscalYear, monthIndex])
+
+  const allowedMonths = getAllowedMonths(range, fiscalYear, monthIndex)
+  const periodLabel = getPeriodHeading(range, fiscalYear, monthIndex)
+  const actuals = records.filter(r => r.kind === 'Gider' && allowedMonths.includes(r.month))
+  const budgetItems = budgets.filter(b => allowedMonths.includes(b.month))
+  const budgetTotal = budgetItems.reduce((s, b) => s + b.amount, 0)
+  const actualTotal = actuals.reduce((s, r) => s + r.amount, 0)
+  const variance = actualTotal - budgetTotal
+
+  const categoryComparison = useMemo(() => {
+    const names = [...new Set([...budgetItems.map(b => b.category), ...actuals.map(a => a.category)])]
+    return names.map(name => {
+      const planned = budgetItems.filter(b => b.category === name).reduce((s, b) => s + b.amount, 0)
+      const spent = actuals.filter(a => a.category === name).reduce((s, a) => s + a.amount, 0)
+      const pct = planned > 0 ? (spent / planned) * 100 : (spent > 0 ? 100 : 0)
+      return { name, planned, spent, pct }
+    }).sort((a, b) => b.spent - a.spent)
+  }, [budgetItems, actuals])
+
+  const save = async e => {
+    e.preventDefault()
+    if (!amount || Number(amount) <= 0) return
+    const ok = await addBudgetItem({ category, amount: Number(amount), month })
+    if (ok) setAmount('')
+  }
+
+  const handleBudgetPdf = () => {
+    exportExecutivePdf({
+      title: 'Bütçe ve Gerçekleşen Raporu',
+      subtitle: `Dönem: ${periodLabel} (${range})`,
+      institution,
+      metrics: [
+        { label: 'Planlanan Bütçe', value: `₺ ${budgetTotal.toLocaleString('tr-TR')}` },
+        { label: 'Gerçekleşen Gider', value: `₺ ${actualTotal.toLocaleString('tr-TR')}` },
+        { label: 'Sapma', value: `₺ ${variance.toLocaleString('tr-TR')}` },
+        { label: 'Gerçekleşme Oranı', value: budgetTotal ? `%${(actualTotal / budgetTotal * 100).toFixed(1)}` : '-' },
+      ],
+      sections: [
+        {
+          title: 'Kalem Bazlı Bütçe Karşılaştırması',
+          columns: ['Gider Kalemi', 'Planlanan (TL)', 'Gerçekleşen (TL)', 'Sapma (TL)', 'Oran'],
+          rows: categoryComparison.map(c => [c.name, `₺ ${c.planned.toLocaleString('tr-TR')}`, `₺ ${c.spent.toLocaleString('tr-TR')}`, `₺ ${(c.spent - c.planned).toLocaleString('tr-TR')}`, c.planned ? `%${c.pct.toFixed(1)}` : '-']),
+        },
+      ],
+    })
+  }
+
+  return (
+    <>
+      <div className="report-toolbar">
+        <div><p className="eyebrow">BÜTÇE-GERÇEKLEŞEN · {periodLabel}</p><h2>{range} karşılaştırması</h2></div>
+        <div className="range-tabs">
+          {['Aylık', '3 Aylık', '6 Aylık', 'Yıllık'].map(x => (
+            <button key={x} className={range === x ? 'range-tab active' : 'range-tab'} onClick={() => setRange(x)}>{x}</button>
+          ))}
+          <button className="outline" onClick={() => { exportBudgetExcel({ institution, budgets: budgetItems, records: actuals, periodLabel }); notify('Bütçe Excel (.xlsx) indirildi') }}><FileSpreadsheet size={15} /> Excel</button>
+          <button className="outline" onClick={handleBudgetPdf}><Printer size={15} /> PDF</button>
+        </div>
+      </div>
+
+      <section className="report-metrics">
+        <Metric label="Bütçe" value={budgetTotal ? `₺ ${budgetTotal.toLocaleString('tr-TR')}` : 'Bütçe girilmedi'} change={`${budgetItems.length} kalem`} warning={!budgetTotal} />
+        <Metric label="Gerçekleşen gider" value={`₺ ${actualTotal.toLocaleString('tr-TR')}`} change={`${actuals.length} kayıt`} up={false} />
+        <Metric label="Sapma" value={budgetTotal ? `₺ ${variance.toLocaleString('tr-TR')}` : 'Hesaplanamaz'} change={budgetTotal ? (variance > 0 ? 'Bütçe aşıldı' : 'Bütçe içinde') : 'Bütçe verisi gerekli'} warning={budgetTotal > 0 && variance > 0} up={variance <= 0} />
+        <Metric label="Gerçekleşme" value={budgetTotal ? `%${(actualTotal / budgetTotal * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}` : 'Hesaplanamaz'} change="Gerçekleşen / bütçe" warning={!budgetTotal} />
+      </section>
+
+      <div className="report-grid">
+        <section className="panel">
+          <div className="panel-head"><div><p className="eyebrow">BÜTÇE KALEMLERİ</p><h2>Gider planı ekle</h2></div></div>
+          <form className="budget-form" onSubmit={save}>
+            <label>Gider kalemi<select value={category} onChange={e => setCategory(e.target.value)}>{expenseCategories.map(x => <option key={x}>{x}</option>)}</select></label>
+            <label>Dönem<select value={month} onChange={e => setMonth(e.target.value)}>{yearMonths.map(m => <option key={m}>{m}</option>)}</select></label>
+            <label>Aylık bütçe (TL)<input type="number" min="0.01" step="0.01" value={amount} onChange={e => setAmount(e.target.value)} placeholder="0,00" required /></label>
+            <button className="primary"><Plus size={16} /> Bütçeyi kaydet</button>
+          </form>
+          {budgetItems.length > 0 && (
+            <div className="record-table">
+              <div className="record-head"><span>Kalem</span><span>Dönem</span><span>Tür</span><span>Bütçe</span><span>Sil</span></div>
+              {budgetItems.map(b => (
+                <div className="record-row" key={b.id}>
+                  <div><b>{b.category}</b><small>Sunucu bütçe kaydı</small></div>
+                  <span>{b.month}</span>
+                  <span>Gider</span>
+                  <strong>₺ {b.amount.toLocaleString('tr-TR')}</strong>
+                  <div className="record-actions">
+                    <button className="icon-btn danger" aria-label="Bütçeyi sil" onClick={() => removeBudgetItem(b.id)}><Trash2 size={15} /></button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        <section className="panel report-alerts">
+          <div className="panel-head"><div><p className="eyebrow">KALEM BAZLI KULLANIM</p><h2>Bütçe gerçekleşme oranları</h2></div></div>
+          {!budgetTotal ? (
+            <div className="alert-row neutral"><AlertTriangle size={16} /><span>Bütçe tutarı girilmediği için sapma hesaplanmıyor. Bütçe yokluğu sıfır bütçe kabul edilmez.</span></div>
+          ) : variance > 0 ? (
+            <div className="alert-row danger-alert"><AlertTriangle size={16} /><span>Giderler bütçeyi ₺ {variance.toLocaleString('tr-TR')} aştı.</span></div>
+          ) : (
+            <div className="alert-row good-alert"><CheckCircle2 size={16} /><span>Gerçekleşen gider toplam bütçe sınırları içinde.</span></div>
+          )}
+          <div style={{ marginTop: 8 }}>
+            {categoryComparison.map(c => (
+              <div className="budget-cat-row" key={c.name}>
+                <div className="budget-cat-top">
+                  <b>{c.name}</b>
+                  <span>₺ {c.spent.toLocaleString('tr-TR')} / {c.planned ? `₺ ${c.planned.toLocaleString('tr-TR')}` : 'Bütçe yok'}</span>
+                </div>
+                <div className="budget-progress">
+                  <i className={c.planned > 0 && c.pct > 100 ? 'over' : c.pct >= 80 ? 'warn' : 'ok'} style={{ width: `${Math.min(100, c.pct)}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      </div>
+    </>
+  )
+}
+
+function AuditPage({ institution, workspaceId, auditRuns, onRunsChanged, notify, openNewTrigger, userDisplayName }) {
+  const [selectedRunId, setSelectedRunId] = useState(auditRuns[0]?.id || '')
+  const [newRunOpen, setNewRunOpen] = useState(false)
+  const [department, setDepartment] = useState('Kalite Yönetim Birimi')
+  const [scope, setScope] = useState('Dönemsel iç denetim')
+  const [fieldworkDate, setFieldworkDate] = useState(new Date().toISOString().slice(0, 10))
+  const [inspectorLabel, setInspectorLabel] = useState(userDisplayName || 'Denetçi')
+  const [runSourceId, setRunSourceId] = useState('all')
   const [source, setSource] = useState('all')
+  const [answerFilter, setAnswerFilter] = useState('all')
   const [search, setSearch] = useState('')
-  const questions = auditQuestionData.questions.filter(question => (source === 'all' || question.sourceId === source) && (!search || `${question.code} ${question.text}`.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR'))))
-  const [answers, setAnswers] = useState(() => JSON.parse(localStorage.getItem(answerStorageKey) || '{}'))
-  const [evidence, setEvidence] = useState(() => localStorage.getItem(evidenceStorageKey) || '')
-  const answered = questions.filter(question=>answers[question.id]?.answer).length
-  const imported = questions.length
-  const expectedForFilter = source === 'all' ? auditQuestionData.totalExpected : auditQuestionData.sources.find(item=>item.id===source)?.count || 0
-  const statusLabel = imported === expectedForFilter ? 'Kaynak sayımı tamam' : 'Kısmi aktarım'
-  const groups = auditQuestionData.criteria.filter(group=>(source==='all'||group.sourceId===source) && group.questionIds.some(id=>{const q=auditQuestionData.questions.find(item=>item.id===id);return q&&(!search||`${q.code} ${q.text}`.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR')))}))
-  const chooseAnswer=(code,value)=>setAnswers(current=>{const next={...current,[code]:value};localStorage.setItem(answerStorageKey,JSON.stringify(next));return next})
-  const openFindings=Object.values(answers).filter(v=>v.answer==='Hayır'&&v.answerMeaning!=='finding-status').length
-  return <><div className="audit-summary"><div><span>Aktarılan kaynak sorusu</span><b>{auditQuestionData.questions.length} / {auditQuestionData.totalExpected}</b></div><div><span>Bu görünümde cevaplanabilir</span><b>{questions.length}</b></div><div><span>Yanıtlanan</span><b>{answered} / {questions.length}</b></div><div><span>Hayır yanıtı · inceleme gerekli</span><b className={openFindings?'negative':'warning-text'}>{openFindings}</b></div></div>{!demo&&<div className="report-empty"><AlertTriangle size={18}/><b>Denetim cevapları henüz sunucuya bağlanmadı.</b><span>Şablon bu uygulama paketinden gelir; bu ekrandaki yanıtlar bu tarayıcıya özeldir ve diğer bilgisayarlara senkronize edilmez.</span></div>}<section className="panel audit-workspace"><div className="audit-intro"><div><p className="eyebrow">KAYNAKLI KONTROL LİSTESİ · ŞABLON ENVANTERİ</p><h2>Denetim ve Kalite</h2><p>PDF kaynak metinleri, Excel soru metinleri, ölçüt kuralı ve kaynak satır/sayfa kimliği ayrı izlenir. Excel kişisel kayıtları içe aktarılmaz.</p></div><span className="pill amber">{statusLabel}</span></div><div className="audit-coverage">{auditQuestionData.sources.map(item=>{const count=auditQuestionData.questions.filter(q=>q.sourceId===item.id).length;return <div key={item.id}><span>{item.name}</span><b>{count} / {item.count}</b><i style={{width:`${Math.min(100,count/Math.max(1,item.count)*100)}%`}}/></div>})}</div><div className="audit-filter"><label>Kaynak belge<select value={source} onChange={e=>setSource(e.target.value)}><option value="all">Tüm kaynaklar ({questions.length} / {auditQuestionData.totalExpected})</option>{auditQuestionData.sources.map(item=>{const count=auditQuestionData.questions.filter(q=>q.sourceId===item.id).length;return <option key={item.id} value={item.id}>{item.name} ({count} / {item.count})</option>})}</select></label><label>Ara<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Ölçüt veya soru içinde ara"/></label></div>{!questions.length?<div className="audit-empty"><AlertTriangle size={22}/><b>Seçili kaynakta doğrulanmış soru metni yok</b><span>Kaynak adedi kapsam hedefidir; metni aktarılmayan soru yanıtlanabilir gibi gösterilmez.</span></div>:<div className="criterion-groups">{groups.map(group=><details key={group.id} className="criterion-group"><summary><b>{group.code}</b><span>{group.title}</span><small>{group.questionIds.filter(id=>questions.some(q=>q.id===id)).length} aktarılan soru · {group.sourceName}, {group.sheet?group.sheet:`s.${group.page}`}</small></summary><div className="question-list">{group.questionIds.map(id=>auditQuestionData.questions.find(q=>q.id===id)).filter(item=>item&&(!search||`${item.code} ${item.text}`.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR')))).map(item=><AuditQuestion key={item.id} item={item} value={answers[item.id]||{}} onChange={value=>{const next={...answers,[item.id]:value};setAnswers(next);localStorage.setItem(answerStorageKey,JSON.stringify(next))}}/>)}</div></details>)}</div>}<div className="evidence-box"><label>Denetim kanıtı / açıklama<textarea value={evidence} onChange={e => {setEvidence(e.target.value);localStorage.setItem(evidenceStorageKey,e.target.value)}} placeholder="Belge, kayıt veya kimliksiz kaynak referansını yazın..." /></label><button className="primary" onClick={() => notify('Denetim taslağı bu tarayıcıya kaydedildi')}><CheckCircle2 size={16}/> Taslağı kaydet</button></div></section></>
+  const [answers, setAnswers] = useState({})
+  const [loadingDetails, setLoadingDetails] = useState(false)
+  const [checkedRuns, setCheckedRuns] = useState([])
+  const [deleteConfirm, setDeleteConfirm] = useState(null)
+  const [deleting, setDeleting] = useState(false)
+
+  useEffect(() => {
+    if (openNewTrigger > 0) setNewRunOpen(true)
+  }, [openNewTrigger])
+
+  useEffect(() => {
+    if (!auditRuns.length) {
+      setSelectedRunId('')
+      setCheckedRuns([])
+      return
+    }
+    if (!selectedRunId || !auditRuns.some(r => r.id === selectedRunId)) {
+      setSelectedRunId(auditRuns[0].id)
+    }
+    setCheckedRuns(prev => prev.filter(id => auditRuns.some(r => r.id === id)))
+  }, [auditRuns, selectedRunId])
+
+  const toggleRunCheck = id => {
+    setCheckedRuns(prev => (prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]))
+  }
+
+  const toggleAllRuns = () => {
+    if (checkedRuns.length === auditRuns.length) setCheckedRuns([])
+    else setCheckedRuns(auditRuns.map(r => r.id))
+  }
+
+  const executeDeleteRuns = async () => {
+    if (!workspaceId || !deleteConfirm?.ids?.length || deleting) return
+    setDeleting(true)
+    try {
+      if (deleteConfirm.ids.length === 1) {
+        await deleteAudit(workspaceId, deleteConfirm.ids[0])
+      } else {
+        await bulkDeleteAudits(workspaceId, deleteConfirm.ids)
+      }
+      const deletedSet = new Set(deleteConfirm.ids)
+      setCheckedRuns(prev => prev.filter(id => !deletedSet.has(id)))
+      if (deletedSet.has(selectedRunId)) setSelectedRunId('')
+      setDeleteConfirm(null)
+      await onRunsChanged()
+      notify(deleteConfirm.ids.length === 1 ? 'Denetim arşivlendi; yanıtlar ve bulgular korundu.' : `${deleteConfirm.ids.length} denetim arşivlendi; veriler korundu.`)
+    } catch (err) {
+      notify(messageFor(err))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  useEffect(() => {
+    if (!workspaceId || !selectedRunId) { setAnswers({}); return }
+    let alive = true
+    setLoadingDetails(true)
+    getAuditDetails(workspaceId, selectedRunId)
+      .then(data => {
+        if (!alive) return
+        const map = {}
+        const findingByQ = {}
+        for (const f of data.findings || []) findingByQ[f.source_question_id] = f
+        for (const a of data.answers || []) {
+          const f = findingByQ[a.source_question_id]
+          map[a.source_question_id] = {
+            answer: a.answer,
+            answerMeaning: a.answer_meaning,
+            reason: a.ud_reason || '',
+            finding: f?.finding_text || '',
+            owner: f?.owner_label || '',
+            due: f?.due_date || '',
+            action: f?.action_text || '',
+            recheck: f?.recheck_due_date || '',
+            findingId: f?.id, findingStatus: f?.status,
+          }
+        }
+        setAnswers(map)
+      })
+      .catch(err => notify(messageFor(err)))
+      .finally(() => { if (alive) setLoadingDetails(false) })
+    return () => { alive = false }
+  }, [workspaceId, selectedRunId])
+
+  const selectedRun = auditRuns.find(r => r.id === selectedRunId)
+
+  const handleCreateRun = async e => {
+    e.preventDefault()
+    if (!workspaceId) return
+    try {
+      const created = await createAudit(workspaceId, { sourceId: runSourceId, department, scope, fieldworkDate, inspectorLabel })
+      await onRunsChanged()
+      setSelectedRunId(created.id)
+      setNewRunOpen(false)
+      notify('Yeni denetim oturumu oluşturuldu')
+    } catch (err) {
+      notify(messageFor(err))
+    }
+  }
+
+  const persistAnswer = async (question, nextValue) => {
+    if (!workspaceId || !selectedRunId) {
+      notify('Yanıtı sunucuya kaydetmek için önce bir denetim oturumu başlatın.')
+      return false
+    }
+    if (nextValue.answer === 'UD' && (!nextValue.reason || nextValue.reason.trim().length < 3)) return false
+    try {
+      const saved = await saveAuditAnswer(workspaceId, selectedRunId, {
+        sourceQuestionId: question.id,
+        answer: nextValue.answer,
+        answerMeaning: question.answerMeaning || 'compliance',
+        udReason: nextValue.answer === 'UD' ? nextValue.reason : undefined,
+        finding: nextValue.answer === 'Hayır' && nextValue.finding?.trim().length >= 3 ? {
+          findingText: nextValue.finding.trim(),
+          ownerLabel: nextValue.owner?.trim() || 'Atanmadı',
+          dueDate: nextValue.due || undefined,
+          actionText: nextValue.action?.trim() || undefined,
+          recheckDueDate: nextValue.recheck || undefined,
+        } : undefined,
+      })
+      setAnswers(curr => ({ ...curr, [question.id]: { ...nextValue,
+        findingId: saved.finding?.id || nextValue.findingId,
+        findingStatus: saved.finding?.status || nextValue.findingStatus,
+      } }))
+      await onRunsChanged()
+      return true
+    } catch (err) {
+      notify(messageFor(err))
+      return false
+    }
+  }
+
+  const scopedQuestions = questionsForRun(auditQuestionData.questions, selectedRun)
+  const summary = auditSummary(answers, scopedQuestions)
+  const { yes: yesCount, no: noCount, score: complianceScore, answered } = summary
+  const isClosed = selectedRun?.status === 'closed'
+  const finishRun = async () => {
+    try { await closeAudit(workspaceId, selectedRunId); await onRunsChanged(); notify('Denetim kapatıldı; kayıtlar korundu.') }
+    catch (error) { notify(messageFor(error)) }
+  }
+  const finishFinding = async (question, value) => {
+    if (!value.findingId) { notify('Önce bulguyu kaydedin.'); return false }
+    try {
+      await recheckFinding(workspaceId, value.findingId, {
+        actionText: value.action, recheckEvidenceReference: value.recheckEvidence,
+        recheckedByLabel: userDisplayName || 'Denetçi', recheckResult: 'passed',
+      })
+      setAnswers(curr => ({ ...curr, [question.id]: { ...value, findingStatus: 'closed' } }))
+      await onRunsChanged(); notify('Tekrar kontrol kaydedildi ve bulgu kapatıldı.'); return true
+    } catch (error) { notify(messageFor(error)); return false }
+  }
+
+  const questions = scopedQuestions.filter(q => {
+    const a = answers[q.id]?.answer
+    const matchSource = source === 'all' || q.sourceId === source
+    const matchSearch = !search || `${q.code} ${q.text}`.toLocaleLowerCase('tr-TR').includes(search.toLocaleLowerCase('tr-TR'))
+    const matchStatus = answerFilter === 'all' ? true : answerFilter === 'unanswered' ? !a : a === answerFilter
+    return matchSource && matchSearch && matchStatus
+  })
+
+  const groups = auditQuestionData.criteria.filter(group =>
+    (source === 'all' || group.sourceId === source) &&
+    group.questionIds.some(id => questions.some(q => q.id === id))
+  )
+
+  const handleAuditPdf = () => {
+    const answeredRows = scopedQuestions
+      .filter(q => answers[q.id]?.answer)
+      .map(q => {
+        const a = answers[q.id]
+        return [q.code, q.text, a.answer, a.finding || a.reason || '-', a.owner || '-', a.due || '-']
+      })
+    exportExecutivePdf({
+      title: 'Kalite ve Denetim Raporu',
+      subtitle: selectedRun ? `${selectedRun.department} · ${selectedRun.scope} (${selectedRun.fieldwork_date})` : 'Denetim Özeti',
+      institution,
+      metrics: [
+        { label: 'Uyum Skoru', value: complianceScore !== null ? `%${Math.round(complianceScore)}` : '-' },
+        { label: 'Yanıtlanan', value: `${answered} / ${scopedQuestions.length}` },
+        { label: 'Evet / Uyumlu', value: String(yesCount) },
+        { label: 'Hayır / Bulgu', value: String(noCount) },
+      ],
+      sections: [
+        {
+          title: 'Yanıtlanan Denetim Soruları ve Bulgular',
+          columns: ['Kod', 'Soru', 'Yanıt', 'Bulgu / Gerekçe', 'Sorumlu', 'Termin'],
+          rows: answeredRows,
+        },
+      ],
+    })
+  }
+
+  return (
+    <>
+      <div className="audit-summary">
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          <ComplianceGauge score={complianceScore} answered={answered} total={scopedQuestions.length} />
+        </div>
+        <div><span>Aktif denetim oturumu</span><b>{auditRuns.length}</b></div>
+        <div><span>Evet / Uyumlu</span><b className="positive">{yesCount}</b></div>
+        <div><span>Hayır · İnceleme gerekli</span><b className={noCount ? 'negative' : 'warning-text'}>{noCount}</b></div>
+      </div>
+
+      <section className="panel audit-workspace">
+        <div className="audit-intro">
+          <div>
+            <p className="eyebrow">SUNUCU BAĞLANTILI KONTROL LİSTESİ</p>
+            <h2>Denetim ve Kalite</h2>
+            <p>Yanıtlar ve bulgular doğrudan sunucudaki PostgreSQL veritabanına kaydedilir.</p>
+          </div>
+          <div className="data-actions">
+            <button className="outline" disabled={!selectedRunId} onClick={() => { exportAuditExcel({ institution, run: selectedRun, answers, questions: auditQuestionData.questions }); notify('Denetim Excel (.xlsx) indirildi') }}><FileSpreadsheet size={15} /> Excel</button>
+            <button className="outline" disabled={!selectedRunId} onClick={handleAuditPdf}><Printer size={15} /> PDF</button>
+            <button className="outline" disabled={!selectedRunId || isClosed || loadingDetails} onClick={finishRun}>{isClosed ? 'Denetim kapalı' : 'Denetimi kapat'}</button>
+            <button className="primary" onClick={() => setNewRunOpen(true)}><Plus size={16} /> Yeni denetim</button>
+          </div>
+        </div>
+
+        <div className="audit-run-bar">
+          <label>
+            Aktif denetim oturumu
+            <select value={selectedRunId} onChange={e => setSelectedRunId(e.target.value)} disabled={auditRuns.length === 0}>
+              {auditRuns.length === 0 ? <option value="">Henüz denetim oturumu yok — yeni denetim başlatın</option> : auditRuns.map(run => (
+                <option key={run.id} value={run.id}>
+                  {run.department} · {run.scope} ({run.fieldwork_date}) — {run.answer_count || 0} yanıt
+                </option>
+              ))}
+            </select>
+          </label>
+          {loadingDetails && <span className="pill amber">Yükleniyor…</span>}
+        </div>
+
+        {auditRuns.length > 0 && (
+          <div style={{ margin: '12px 0 18px', border: '1px solid var(--border)', borderRadius: 10, padding: 12, background: 'var(--bg-subtle)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', paddingBottom: 10, borderBottom: '1px solid var(--border)' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer', color: 'var(--text)' }}>
+                <input type="checkbox" checked={checkedRuns.length === auditRuns.length && auditRuns.length > 0} onChange={toggleAllRuns} />
+                <span>Tüm denetim raporlarını seç ({auditRuns.length})</span>
+              </label>
+              <div className="data-actions">
+                {checkedRuns.length > 0 && (
+                  <button
+                    type="button"
+                    className="outline danger"
+                    style={{ borderColor: 'var(--danger-border)', background: 'var(--danger-bg)' }}
+                    onClick={() => setDeleteConfirm({ ids: [...checkedRuns], label: `${checkedRuns.length} adet seçili denetim raporu` })}
+                  >
+                    <Trash2 size={14} /> Seçilenleri arşivle ({checkedRuns.length})
+                  </button>
+                )}
+              </div>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8 }}>
+              {auditRuns.map(run => {
+                const isSelected = run.id === selectedRunId
+                return (
+                  <div
+                    key={run.id}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 10, padding: '8px 10px', borderRadius: 8,
+                      background: isSelected ? 'var(--bg-active)' : 'var(--bg-elevated)',
+                      border: `1px solid ${isSelected ? 'var(--brand)' : 'var(--border)'}`,
+                    }}
+                  >
+                    <input type="checkbox" checked={checkedRuns.includes(run.id)} onChange={() => toggleRunCheck(run.id)} aria-label={`${run.department} seç`} />
+                    <button type="button" onClick={() => setSelectedRunId(run.id)} style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
+                      <b style={{ display: 'block', fontSize: 13, color: 'var(--text)' }}>{run.department} · {run.scope}</b>
+                      <small style={{ color: 'var(--text-muted)', fontSize: 11 }}>
+                        {run.fieldwork_date} · {run.inspector_label} · {run.answer_count || 0} yanıt · {run.open_findings_count || 0} açık bulgu
+                      </small>
+                    </button>
+                    {isSelected && <span className="pill green">Aktif</span>}
+                    <button
+                      type="button"
+                      className="icon-btn danger"
+                      aria-label="Denetim raporunu arşivle"
+                      title="Denetimi verileriyle birlikte arşivle"
+                      onClick={() => setDeleteConfirm({ ids: [run.id], label: `${run.department} · ${run.scope} (${run.fieldwork_date})` })}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="audit-coverage">
+          {auditQuestionData.sources.map(item => {
+            const count = auditQuestionData.questions.filter(q => q.sourceId === item.id).length
+            return (
+              <div key={item.id}>
+                <span>{item.name}</span>
+                <b>{count} / {item.count}</b>
+                <i style={{ width: `${Math.min(100, count / Math.max(1, item.count) * 100)}%` }} />
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="audit-filter">
+          <label>
+            Kaynak belge
+            <select value={source} onChange={e => setSource(e.target.value)}>
+              <option value="all">Denetim kapsamındaki tüm sorular ({scopedQuestions.length})</option>
+              {auditQuestionData.sources.filter(item => scopedQuestions.some(q => q.sourceId === item.id)).map(item => {
+                const count = auditQuestionData.questions.filter(q => q.sourceId === item.id).length
+                return <option key={item.id} value={item.id}>{item.name} ({count} / {item.count})</option>
+              })}
+            </select>
+          </label>
+          <label>
+            Yanıt durumu
+            <select value={answerFilter} onChange={e => setAnswerFilter(e.target.value)}>
+              <option value="all">Tümü ({questions.length})</option>
+              <option value="unanswered">Yanıtlanmamış</option>
+              <option value="Evet">Evet</option>
+              <option value="Hayır">Hayır</option>
+              <option value="UD">UD (Uygulanamaz)</option>
+            </select>
+          </label>
+          <label>Ara<input value={search} onChange={e => setSearch(e.target.value)} placeholder="Ölçüt veya soru içinde ara" /></label>
+        </div>
+
+        {!selectedRunId ? (
+          <div className="audit-empty">
+            <ClipboardCheck size={26} />
+            <b>Denetime başlamak için bir oturum oluşturun</b>
+            <span>Sorulara vereceğiniz yanıtlar ve bulgular seçtiğiniz denetim oturumu altında sunucuda saklanır.</span>
+            <button className="primary" onClick={() => setNewRunOpen(true)}><Plus size={15} /> İlk denetimi başlat</button>
+          </div>
+        ) : (
+          <div className="criterion-groups">
+            {groups.map(group => (
+              <details key={group.id} className="criterion-group">
+                <summary>
+                  <b>{group.code}</b>
+                  <span>{group.title}</span>
+                  <small>{group.questionIds.filter(id => questions.some(q => q.id === id)).length} soru · {group.sourceName}</small>
+                </summary>
+                <div className="question-list">
+                  {group.questionIds
+                    .map(id => auditQuestionData.questions.find(q => q.id === id))
+                    .filter(item => item && questions.some(q => q.id === item.id))
+                    .map(item => (
+                      <AuditQuestion
+                        key={item.id}
+                        item={item}
+                        value={answers[item.id] || {}}
+                        onSave={val => persistAnswer(item, val)}
+                        onCloseFinding={val => finishFinding(item, val)}
+                        disabled={isClosed || loadingDetails}
+                        notify={notify}
+                      />
+                    ))}
+                </div>
+              </details>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {newRunOpen && (
+        <div className="modal-backdrop">
+          <form className="setup-modal" onSubmit={handleCreateRun}>
+            <button type="button" className="modal-close icon-btn" onClick={() => setNewRunOpen(false)}><X size={18} /></button>
+            <div className="setup-icon"><ClipboardCheck size={23} /></div>
+            <p className="eyebrow">YENİ DENETİM OTURUMU</p>
+            <h2>Denetim başlat</h2>
+            <label>Birim / Bölüm<input value={department} onChange={e => setDepartment(e.target.value)} required /></label>
+            <label>Kapsam<input value={scope} onChange={e => setScope(e.target.value)} required /></label>
+            <label>Saha tarihi<input type="date" value={fieldworkDate} onChange={e => setFieldworkDate(e.target.value)} required /></label>
+            <label>Denetçi<input value={inspectorLabel} onChange={e => setInspectorLabel(e.target.value)} required /></label>
+            <label>
+              Kaynak kapsamı
+              <select value={runSourceId} onChange={e => setRunSourceId(e.target.value)}>
+                <option value="all">Tüm kaynaklar</option>
+                {auditQuestionData.sources.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
+              </select>
+            </label>
+            <button className="primary setup-save"><CheckCircle2 size={17} /> Denetimi oluştur</button>
+          </form>
+        </div>
+      )}
+
+      {deleteConfirm && (
+        <div className="modal-backdrop" onClick={() => !deleting && setDeleteConfirm(null)}>
+          <section className="setup-modal" onClick={e => e.stopPropagation()} role="dialog" aria-modal="true">
+            <button type="button" className="modal-close icon-btn" disabled={deleting} onClick={() => setDeleteConfirm(null)}><X size={18} /></button>
+            <div className="setup-icon" style={{ background: 'var(--danger-bg)', color: 'var(--danger)' }}><AlertTriangle size={23} /></div>
+            <p className="eyebrow">DENETİM ARŞİVLEME</p>
+            <h2>Denetimi arşivlemek istiyor musunuz?</h2>
+            <p className="setup-copy">
+              <b>{deleteConfirm.label}</b> aktif listeden kaldırılır. Denetim, yanıtlar, bulgular ve işlem geçmişi korunur; veri dışa aktarımında yer alır.
+            </p>
+            <div className="data-actions" style={{ justifyContent: 'flex-end' }}>
+              <button type="button" className="outline" disabled={deleting} onClick={() => setDeleteConfirm(null)}>Vazgeç</button>
+              <button type="button" className="primary" style={{ background: '#dc2626' }} disabled={deleting} onClick={executeDeleteRuns}>
+                <Trash2 size={15} /> {deleting ? 'Arşivleniyor…' : 'Arşivle'}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+    </>
+  )
 }
-function AuditQuestion({item,value,onChange}){const [findingOpen,setFindingOpen]=useState(false);const statusQuestion=item.answerMeaning==='finding-status';return <div className="question-row"><div className="question-copy"><b>{item.code}</b><span>{item.text}</span><small className="question-source">{item.sourceName} · {item.sheet?`${item.sheet}, satır ${item.row}`:`s.${item.page}`} · soru {item.order}</small>{item.condition&&<small className="question-source">Koşul: {item.condition}</small>}{item.rule&&<small className="question-source">Kaynak kuralı: {item.rule}</small>}{statusQuestion&&<small className="finding-hint"><AlertTriangle size={13}/> Durum sorusu: Hayır yanıtı otomatik uygunsuzluk oluşturmaz.</small>}{item.polarity==='reverse'&&<small className="finding-hint"><AlertTriangle size={13}/> Ters anlamlı kaynak ifadesi; yanıtı cümleye göre değerlendirin.</small>}{value.answer==='UD'&&<input className="inline-reason" value={value.reason||''} onChange={e=>onChange({...value,reason:e.target.value})} placeholder="Uygulanamaz gerekçesi (zorunlu)"/>}{value.answer==='Hayır'&&!statusQuestion&&<><button className="text-btn finding-toggle" onClick={()=>setFindingOpen(!findingOpen)}>{findingOpen?'Bulgu ayrıntısını gizle':'Bulgu ve aksiyon oluştur'}</button>{findingOpen&&<div className="finding-fields"><input placeholder="Bulgu ve kanıt özeti" value={value.finding||''} onChange={e=>onChange({...value,finding:e.target.value})}/><input placeholder="Sorumlu adı / rolü" value={value.owner||''} onChange={e=>onChange({...value,owner:e.target.value})}/><label>Termin<input type="date" value={value.due||''} onChange={e=>onChange({...value,due:e.target.value})}/></label><input placeholder="Düzeltici faaliyet / aksiyon" value={value.action||''} onChange={e=>onChange({...value,action:e.target.value})}/><input placeholder="Tekrar kontrol tarihi" type="date" value={value.recheck||''} onChange={e=>onChange({...value,recheck:e.target.value})}/></div>}</>}</div><div className="answer-buttons">{['Evet','Hayır','UD'].map(answer=><button key={answer} className={value.answer===answer?`answer selected ${answer==='Hayır'?'no':answer==='UD'?'ud':'yes'}`:'answer'} onClick={()=>onChange({...value,answer,answerMeaning:item.answerMeaning||'compliance',reason:answer==='UD'?value.reason:'',...(answer==='Hayır'&&!statusQuestion?{}:{finding:'',owner:'',due:'',action:'',recheck:''})})}>{answer}</button>)}</div></div>}
-function IncomeExpensePage({ records, range, setRange, setActive }) {
-  const [kind, setKind] = useState('Tümü')
-  const months = range === 'Aylık' ? ['Ocak 2026'] : range === '3 Aylık' ? ['Ocak 2026','Şubat 2026','Mart 2026'] : range === '6 Aylık' ? ['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026'] : null
-  const filtered = records.filter(item => (!months || months.includes(item.month)) && (kind === 'Tümü' || item.kind === kind))
-  const income = filtered.filter(item => item.kind === 'Gelir').reduce((sum,item)=>sum+Number(item.amount),0)
-  const expense = filtered.filter(item => item.kind === 'Gider').reduce((sum,item)=>sum+Number(item.amount),0)
-  const categories = [...new Set(filtered.map(item=>`${item.kind}|${item.category}`))].map(key=>{const [type,name]=key.split('|');return {type,name,total:filtered.filter(item=>item.kind===type&&item.category===name).reduce((sum,item)=>sum+Number(item.amount),0),count:filtered.filter(item=>item.kind===type&&item.category===name).length}}).sort((a,b)=>b.total-a.total)
-  return <>
-    <div className="report-toolbar"><div><p className="eyebrow">GELİR-GİDER ANALİZİ</p><h2>Kayıtlar ve kalem dağılımı</h2></div><div className="range-tabs">{['Aylık','3 Aylık','6 Aylık','Yıllık'].map(item=><button key={item} className={range===item?'range-tab active':'range-tab'} onClick={()=>setRange(item)}>{item}</button>)}</div></div>
-    <section className="report-metrics"><Metric label="Gelir" value={`₺ ${income.toLocaleString('tr-TR')}`} change={`${filtered.filter(x=>x.kind==='Gelir').length} kayıt`} up/><Metric label="Gider" value={`₺ ${expense.toLocaleString('tr-TR')}`} change={`${filtered.filter(x=>x.kind==='Gider').length} kayıt`} up={false}/><Metric label="Faaliyet dengesi" value={`₺ ${(income-expense).toLocaleString('tr-TR')}`} change={income>=expense?'Gelir giderden yüksek':'Gider gelirden yüksek'} up={income>=expense}/><Metric label="Toplam kayıt" value={String(filtered.length)} change={range} warning={!filtered.length}/></section>
-    <section className="panel data-panel"><div className="panel-head"><div><p className="eyebrow">KAYNAK KAYITLAR</p><h2>Gelir ve gider hareketleri</h2></div><div className="data-actions"><select className="kind-filter" value={kind} onChange={e=>setKind(e.target.value)}><option>Tümü</option><option>Gelir</option><option>Gider</option></select><button className="primary" onClick={()=>setActive('Veri Merkezi')}><Plus size={16}/> Yeni kayıt gir</button></div></div>{!filtered.length?<div className="data-empty"><Database size={23}/><b>Seçili dönemde kayıt bulunamadı</b><span>Veri Merkezi'nden gelir veya gider kaydı eklediğinizde burada listelenir.</span><button className="text-btn" onClick={()=>setActive('Veri Merkezi')}>Veri girişine git <ArrowUpRight size={14}/></button></div>:<><div className="category-list">{categories.map(item=><div className="category-row" key={`${item.type}-${item.name}`}><span className={item.type==='Gelir'?'kind-badge income-badge':'kind-badge expense-badge'}>{item.type}</span><b>{item.name}</b><span className="category-count">{item.count} kayıt</span><strong className={item.type==='Gelir'?'positive':''}>₺ {item.total.toLocaleString('tr-TR')}</strong><div className="category-track"><i className={item.type==='Gelir'?'income-track':'expense-track'} style={{width:`${Math.max(3,item.total/Math.max(income,expense,1)*100)}%`}}/></div></div>)}</div><div className="record-table"><div className="record-head"><span>Tür / Kalem</span><span>Dönem</span><span>Birim</span><span>Tutar</span><span></span></div>{filtered.map(record=><div className="record-row" key={record.id}><div><b>{record.category}</b><small>{record.kind} · {record.source}</small></div><span>{record.month}</span><span>{record.unit}</span><strong className={record.kind==='Gelir'?'positive':''}>₺ {Number(record.amount).toLocaleString('tr-TR')}</strong><span/></div>)}</div></>}</section>
-  </>
+
+function AuditQuestion({ item, value, onSave, onCloseFinding, disabled, notify }) {
+  const [local, setLocal] = useState(value)
+  const [findingOpen, setFindingOpen] = useState(Boolean(value.finding))
+  const [saving, setSaving] = useState(false)
+  const statusQuestion = item.answerMeaning === 'finding-status'
+
+  useEffect(() => { setLocal(value) }, [value])
+
+  const save = async next => {
+    if (saving || disabled) return false
+    setSaving(true)
+    try {
+      const ok = await onSave(next)
+      if (ok) { setLocal(next); notify('Yanıt sunucuya kaydedildi') }
+      else setLocal(value)
+      return ok
+    } finally { setSaving(false) }
+  }
+  const choose = answer => {
+    const next = {
+      ...local,
+      answer,
+      answerMeaning: item.answerMeaning || 'compliance',
+      reason: answer === 'UD' ? (local.reason || '') : '',
+    }
+    if (answer === 'UD') setLocal(next)
+    else save(next)
+  }
+
+  return (
+    <fieldset className="question-row" disabled={disabled || saving} style={{ border: 0, margin: 0, minWidth: 0 }}>
+      <div className="question-copy">
+        <b>{item.code}</b>
+        <div style={{ flex: 1 }}>
+          <span>{item.text}</span>
+          <small className="question-source">{item.sourceName} · {item.sheet ? `${item.sheet}, satır ${item.row}` : `s.${item.page}`} · soru {item.order}</small>
+          {statusQuestion && <small className="finding-hint"><AlertTriangle size={13} /> Durum sorusu: Hayır yanıtı otomatik uygunsuzluk oluşturmaz.</small>}
+          {local.answer === 'UD' && (
+            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+              <input className="inline-reason" value={local.reason || ''} onChange={e => setLocal({ ...local, reason: e.target.value })} placeholder="Uygulanamaz gerekçesi (en az 3 karakter)" />
+              <button type="button" className="outline" onClick={() => {
+                if ((local.reason || '').trim().length < 3) { notify('UD gerekçesi en az 3 karakter olmalıdır.'); return }
+                save(local)
+              }}>Kaydet</button>
+            </div>
+          )}
+          {local.answer === 'Hayır' && !statusQuestion && (
+            <>
+              <button type="button" className="text-btn finding-toggle" onClick={() => setFindingOpen(!findingOpen)}>
+                {findingOpen ? 'Bulgu ayrıntısını gizle' : 'Bulgu ve aksiyon oluştur'}
+              </button>
+              {findingOpen && (
+                <div className="finding-fields">
+                  <input placeholder="Bulgu ve kanıt özeti (en az 3 karakter)" value={local.finding || ''} onChange={e => setLocal({ ...local, finding: e.target.value })} />
+                  <input placeholder="Sorumlu adı / rolü" value={local.owner || ''} onChange={e => setLocal({ ...local, owner: e.target.value })} />
+                  <label>Termin<input type="date" value={local.due || ''} onChange={e => setLocal({ ...local, due: e.target.value })} /></label>
+                  <label>Tekrar kontrol<input type="date" value={local.recheck || ''} onChange={e => setLocal({ ...local, recheck: e.target.value })} /></label>
+                  <input style={{ gridColumn: '1 / -1' }} placeholder="Düzeltici faaliyet / aksiyon" value={local.action || ''} onChange={e => setLocal({ ...local, action: e.target.value })} />
+                  <div className="finding-save-row">
+                    <button type="button" className="primary" onClick={() => {
+                      if ((local.finding || '').trim().length < 3) { notify('Bulgu özeti en az 3 karakter olmalıdır.'); return }
+                      save(local)
+                    }}>Bulguyu kaydet</button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+          {local.findingId && local.findingStatus !== 'closed' && (
+            <div className="finding-fields">
+              <span>Açık bulgu: {local.finding || 'Aksiyon ve tekrar kontrol bekleniyor'}</span>
+              <input placeholder="Tamamlanan düzeltici faaliyet" value={local.action || ''} onChange={e => setLocal({ ...local, action: e.target.value })} />
+              <input placeholder="Tekrar kontrol kanıtı / belge referansı (en az 3 karakter)" value={local.recheckEvidence || ''} onChange={e => setLocal({ ...local, recheckEvidence: e.target.value })} />
+              <button type="button" className="outline" onClick={async () => {
+                if ((local.action || '').trim().length < 3 || (local.recheckEvidence || '').trim().length < 3) { notify('Aksiyon ve tekrar kontrol kanıtı en az 3 karakter olmalıdır.'); return }
+                setSaving(true)
+                try { if (await onCloseFinding(local)) setLocal({ ...local, findingStatus: 'closed' }) } finally { setSaving(false) }
+              }}>Tekrar kontrol başarılı · Bulguyu kapat</button>
+            </div>
+          )}
+          {local.findingStatus === 'closed' && <span className="pill green">Bulgu kapatıldı</span>}
+        </div>
+      </div>
+      <div className="answer-buttons">
+        {['Evet', 'Hayır', 'UD'].map(answer => (
+          <button key={answer} type="button" className={local.answer === answer ? `answer selected ${answer === 'Hayır' ? 'no' : answer === 'UD' ? 'ud' : 'yes'}` : 'answer'} onClick={() => choose(answer)}>
+            {answer}
+          </button>
+        ))}
+      </div>
+    </fieldset>
+  )
 }
-function BudgetPage({ records, budgets, setBudgets, range, notify }) {
-  const [category,setCategory]=useState('Elektrik'); const [amount,setAmount]=useState('');
-  const months=range==='Aylık'?['Ocak 2026']:range==='3 Aylık'?['Ocak 2026','Şubat 2026','Mart 2026']:range==='6 Aylık'?['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026']:null
-  const actuals=records.filter(r=>r.kind==='Gider'&&(!months||months.includes(r.month))); const budgetItems=budgets.filter(b=>!months||months.includes(b.month)); const budgetTotal=budgetItems.reduce((s,b)=>s+Number(b.amount),0); const actualTotal=actuals.reduce((s,r)=>s+Number(r.amount),0); const variance=actualTotal-budgetTotal
-  const save=e=>{e.preventDefault();if(!amount||Number(amount)<=0)return;const next=[...budgets,{id:Date.now(),category,amount:Number(amount),month:'Ocak 2026'}];setBudgets(next);localStorage.setItem('hastane-yonetim-budgets',JSON.stringify(next));setAmount('');notify('Bütçe taslağı kaydedildi')}
-  return <><div className="report-toolbar"><div><p className="eyebrow">BÜTÇE-GERÇEKLEŞEN</p><h2>{range} karşılaştırması</h2></div><div className="range-tabs">{['Aylık','3 Aylık','6 Aylık','Yıllık'].map(x=><button key={x} className={range===x?'range-tab active':'range-tab'} onClick={()=>notify('Dönemi üst bardan değiştirebilirsiniz')}>{x}</button>)}</div></div><section className="report-metrics"><Metric label="Bütçe" value={budgetTotal?`₺ ${budgetTotal.toLocaleString('tr-TR')}`:'Bütçe girilmedi'} change={`${budgetItems.length} kalem`} warning={!budgetTotal}/><Metric label="Gerçekleşen gider" value={`₺ ${actualTotal.toLocaleString('tr-TR')}`} change={`${actuals.length} kayıt`} up={false}/><Metric label="Sapma" value={budgetTotal?`₺ ${variance.toLocaleString('tr-TR')}`:'Hesaplanamaz'} change={budgetTotal?(variance>0?'Bütçe aşıldı':'Bütçe içinde'):'Bütçe verisi gerekli'} warning={budgetTotal&&variance>0}/><Metric label="Sapma oranı" value={budgetTotal?`${(variance/budgetTotal*100).toLocaleString('tr-TR',{maximumFractionDigits:1})}%`:'Hesaplanamaz'} change="Gerçekleşen / bütçe" warning={!budgetTotal}/></section><div className="report-grid"><section className="panel"><div className="panel-head"><div><p className="eyebrow">BÜTÇE KALEMLERİ</p><h2>Gider planı ekle</h2></div></div><form className="budget-form" onSubmit={save}><label>Gider kalemi<select value={category} onChange={e=>setCategory(e.target.value)}>{expenseCategories.map(x=><option key={x}>{x}</option>)}</select></label><label>Aylık bütçe (TL)<input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} placeholder="0,00" required/></label><button className="primary"><Plus size={16}/> Bütçeyi ekle</button></form>{budgets.length>0&&<div className="record-table">{budgets.map(b=><div className="record-row" key={b.id}><div><b>{b.category}</b><small>Bütçe · {b.month}</small></div><span>{b.month}</span><span>Gider</span><strong>₺ {Number(b.amount).toLocaleString('tr-TR')}</strong><span/></div>)}</div>}</section><section className="panel report-alerts"><div className="panel-head"><div><p className="eyebrow">SAPMA VE AKSİYON</p><h2>Kontrol notu</h2></div></div>{!budgetTotal?<div className="alert-row neutral"><AlertTriangle size={16}/><span>Bütçe tutarı girilmediği için sapma hesaplanmıyor. Bütçe yokluğu sıfır bütçe kabul edilmez.</span></div>:variance>0?<div className="alert-row danger-alert"><AlertTriangle size={16}/><span>Giderler bütçeyi ₺ {variance.toLocaleString('tr-TR')} aştı. Kalem ve kayıt kaynaklarını inceleyin.</span></div>:<div className="alert-row good-alert"><CheckCircle2 size={16}/><span>Gerçekleşen gider bütçe sınırları içinde.</span></div>}</section></div></>
-}
-function SettingsPage({institution,onSave,records,notify,demo=false}) { const [name,setName]=useState(institution?.name||'');const [type,setType]=useState(institution?.type||'');const [year,setYear]=useState(institution?.fiscalYear||'2026');const save=e=>{e.preventDefault();onSave({name,type,fiscalYear:year})};const download=()=>{const blob=new Blob([JSON.stringify({institution,records},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='hastane-veri-yedegi.json';a.click();URL.revokeObjectURL(a.href);notify('Veri yedeği indirildi')};return <div className="settings-grid"><section className="panel"><div className="panel-head"><div><p className="eyebrow">KURUM PROFİLİ</p><h2>Kurum bilgilerini düzenle</h2></div></div><form className="settings-form" onSubmit={save}><label>Hastane / kurum adı<input value={name} onChange={e=>setName(e.target.value)} required/></label><label>Kurum tipi<select value={type} onChange={e=>setType(e.target.value)}><option>Devlet hastanesi</option><option>Şehir hastanesi</option><option>Özel hastane</option><option>Üniversite hastanesi</option><option>Diğer</option></select></label><label>Mali yıl<select value={year} onChange={e=>setYear(e.target.value)}>{['2026','2027','2028'].map(y=><option key={y}>{y}</option>)}</select></label><button className="primary"><CheckCircle2 size={16}/> Kurum bilgilerini kaydet</button></form></section><section className="panel"><div className="panel-head"><div><p className="eyebrow">VERİ YÖNETİMİ</p><h2>Dışa aktarım</h2></div></div><p className="settings-description">{demo?'Demo kayıtları yalnız bu tarayıcıda saklanır.':'Mali kayıtlar sunucu API’sinde tutulur. Denetim ve bütçe cevapları sunucu API’sine aktarılıncaya kadar bu alanlar kapalıdır.'}</p>{demo?<button className="outline" onClick={download}><Upload size={16}/> Verilerimi dışa aktar</button>:<button className="outline" disabled onClick={()=>notify('Sunucu yedek dışa aktarımı sonraki aşamada bağlanacak')}><Upload size={16}/> Sunucu yedeği henüz etkin değil</button>}<div className="local-warning"><AlertTriangle size={16}/><span>{demo?'Demo verilerini gerçek/hassas kurum verisi olarak kullanmayın.':'Hastane verileri kendi sunucusundadır. Yedekleme ve geri yükleme otomasyonu tamamlanmadan canlı veriye geçmeyin.'}</span></div></section></div>}
-function ReportsPage({ records, notify, range, setRange }) {
-  const periodRecords = records.filter(item => range === 'Aylık' ? item.month === 'Ocak 2026' : range === '3 Aylık' ? ['Ocak 2026','Şubat 2026','Mart 2026'].includes(item.month) : range === '6 Aylık' ? ['Ocak 2026','Şubat 2026','Mart 2026','Nisan 2026','Mayıs 2026','Haziran 2026'].includes(item.month) : item.month?.endsWith('2026'))
-  const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + Number(item.amount), 0)
-  const expense = periodRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + Number(item.amount), 0)
+
+function ReportsPage({ institution, workspaceId, records, budgets, auditRuns, notify, range, setRange, fiscalYear, monthIndex, onExportAllExcel, onExportAllPdf }) {
+  const [selectedAuditId, setSelectedAuditId] = useState('all')
+  const [auditBusy, setAuditBusy] = useState(false)
+  const allowedMonths = getAllowedMonths(range, fiscalYear, monthIndex)
+  const periodRecords = records.filter(item => allowedMonths.includes(item.month))
+  const periodBudgets = budgets.filter(item => allowedMonths.includes(item.month))
+  const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + item.amount, 0)
+  const expense = periodRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + item.amount, 0)
+  const budgetTotal = periodBudgets.reduce((sum, item) => sum + item.amount, 0)
   const balance = income - expense
   const hasData = periodRecords.length > 0
-  const periodLabels = { 'Aylık': 'Ocak 2026', '3 Aylık': 'Ocak - Mart 2026', '6 Aylık': 'Ocak - Haziran 2026', 'Yıllık': '2026 mali yılı' }
-  return <>
-    <div className="report-toolbar"><div><p className="eyebrow">RAPOR DÖNEMİ</p><h2>{periodLabels[range]}</h2></div><div className="range-tabs">{Object.keys(periodLabels).map(item => <button key={item} className={range === item ? 'range-tab active' : 'range-tab'} onClick={() => setRange(item)}>{item}</button>)}<button className="outline" onClick={() => { const content = `Hastane Yönetim Merkezi\n${periodLabels[range]}\nGelir: ${income} TL\nGider: ${expense} TL\nFaaliyet dengesi: ${balance} TL\nKayıt sayısı: ${periodRecords.length}`; const link=document.createElement('a'); link.href=URL.createObjectURL(new Blob([content],{type:'text/plain;charset=utf-8'})); link.download=`hastane-raporu-${range.toLocaleLowerCase('tr-TR').replaceAll(' ','-')}.txt`; link.click(); URL.revokeObjectURL(link.href); notify('Dönem raporu indirildi') }}><FileText size={15}/> Rapor indir</button></div></div>
-    {!hasData && <div className="report-empty"><FileText size={22}/><b>Rapor oluşturmak için veri gerekli</b><span>Veri Merkezi'nden gelir ve gider kayıtları eklediğinizde bu ekran dönem sonuçlarını hesaplar.</span></div>}
-    <section className="report-metrics"><Metric label="Dönem geliri" value={`₺ ${income.toLocaleString('tr-TR')}`} change={hasData ? 'Kayıtlardan hesaplandı' : 'Veri yok'} up/><Metric label="Dönem gideri" value={`₺ ${expense.toLocaleString('tr-TR')}`} change={hasData ? `${periodRecords.filter(item => item.kind === 'Gider').length} kayıt` : 'Veri yok'} up={false}/><Metric label="Faaliyet dengesi" value={`₺ ${balance.toLocaleString('tr-TR')}`} change={balance >= 0 ? 'Pozitif' : 'Negatif'} up={balance >= 0}/><Metric label="Gelir / gider" value={expense ? `${(income / expense * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%` : 'Hesaplanamaz'} change={expense ? 'Dönem oranı' : 'Gider paydası yok'} warning={!expense}/></section>
-    <div className="report-grid"><section className="panel report-chart"><div className="panel-head"><div><p className="eyebrow">KARŞILAŞTIRMA</p><h2>Gelir ve gider dağılımı</h2></div><span className="report-source">Kaynak: Veri Merkezi</span></div><div className="comparison-chart"><div className="comparison-bar income" style={{height:`${Math.max(8, Math.min(100, income ? income / Math.max(income, expense, 1) * 100 : 8))}%`}}><b>₺ {income.toLocaleString('tr-TR')}</b><span>Gelir</span></div><div className="comparison-bar expense" style={{height:`${Math.max(8, Math.min(100, expense ? expense / Math.max(income, expense, 1) * 100 : 8))}%`}}><b>₺ {expense.toLocaleString('tr-TR')}</b><span>Gider</span></div></div></section><section className="panel report-alerts"><div className="panel-head"><div><p className="eyebrow">VERİ VE DENGE KONTROLÜ</p><h2>Uyarılar</h2></div></div>{!hasData ? <div className="alert-row neutral"><AlertTriangle size={16}/><span>Seçili dönem için finansal kayıt bulunmuyor.</span></div> : balance < 0 ? <div className="alert-row danger-alert"><AlertTriangle size={16}/><span>Giderler gelirleri aşıyor. Sapmanın kaynağını Gelir-Gider ekranında inceleyin.</span></div> : <div className="alert-row good-alert"><CheckCircle2 size={16}/><span>Bu dönemde gelirler giderlerin üzerinde. Dönem kapatma öncesi veri tamlığını kontrol edin.</span></div>}<div className="alert-row neutral"><Database size={16}/><span>{periodRecords.length} kayıt seçili döneme dahil edildi.</span></div></section></div>
-    <div className="report-note"><ShieldCheck size={16}/><span>Raporlar tek doğruluk kaynağı olarak Veri Merkezi kayıtlarını kullanır. Dönem, filtre, hesaplama ve veri durumu çıktıda gösterilecektir.</span></div>
-  </>
+  const periodLabel = getPeriodHeading(range, fiscalYear, monthIndex)
+
+  const handleFinanceBudgetPdf = () => {
+    const expenseNames = [...new Set([...periodBudgets.map(b => b.category), ...periodRecords.filter(r => r.kind === 'Gider').map(r => r.category)])]
+    const budgetRows = expenseNames.map(name => {
+      const planned = periodBudgets.filter(b => b.category === name).reduce((s, b) => s + b.amount, 0)
+      const actual = periodRecords.filter(r => r.kind === 'Gider' && r.category === name).reduce((s, r) => s + r.amount, 0)
+      return [name, `₺ ${planned.toLocaleString('tr-TR')}`, `₺ ${actual.toLocaleString('tr-TR')}`, `₺ ${(actual - planned).toLocaleString('tr-TR')}`, planned ? `%${((actual / planned) * 100).toFixed(1)}` : '-']
+    })
+    exportExecutivePdf({
+      title: `Mali Rapor (Gelir-Gider ve Bütçe) — ${periodLabel}`,
+      subtitle: `${range} mali performans ve bütçe-gerçekleşen raporu`,
+      institution,
+      metrics: [
+        { label: 'Dönem Geliri', value: `₺ ${income.toLocaleString('tr-TR')}` },
+        { label: 'Dönem Gideri', value: `₺ ${expense.toLocaleString('tr-TR')}` },
+        { label: 'Faaliyet Dengesi', value: `₺ ${balance.toLocaleString('tr-TR')}` },
+        { label: 'Planlanan Bütçe', value: budgetTotal ? `₺ ${budgetTotal.toLocaleString('tr-TR')}` : 'Girilmedi' },
+      ],
+      sections: [
+        {
+          title: `Gelir ve Gider Kayıtları (${periodRecords.length})`,
+          columns: ['Dönem', 'Tür', 'Kalem', 'Birim', 'Tutar (TL)', 'Kaynak'],
+          rows: periodRecords.map(r => [r.month, r.kind, r.category, r.unit, `₺ ${r.amount.toLocaleString('tr-TR')}`, r.source]),
+        },
+        {
+          title: 'Bütçe - Gerçekleşen Karşılaştırması',
+          columns: ['Gider Kalemi', 'Planlanan Bütçe (TL)', 'Gerçekleşen Gider (TL)', 'Sapma (TL)', 'Oran'],
+          rows: budgetRows,
+        },
+      ],
+    })
+  }
+
+  const handleAuditReportExport = async format => {
+    if (!workspaceId || auditBusy) return
+    setAuditBusy(true)
+    try {
+      if (selectedAuditId === 'all') {
+        const payload = await exportWorkspaceData(workspaceId)
+        if (format === 'excel') {
+          exportAllAuditsExcel({ institution, payload })
+          notify('Denetim ve Kalite raporu (Excel .xlsx) indirildi')
+        } else {
+          const runs = payload.auditRuns || []
+          const findings = payload.findings || []
+          const answers = payload.auditAnswers || []
+          exportExecutivePdf({
+            title: 'Denetim ve Kalite Raporu (Tüm Oturumlar)',
+            subtitle: `${runs.length} denetim oturumu · ${answers.length} yanıt · ${findings.length} bulgu`,
+            institution,
+            metrics: [
+              { label: 'Denetim Oturumu', value: String(runs.length) },
+              { label: 'Toplam Yanıt', value: String(answers.length) },
+              { label: 'Açık Bulgu', value: String(findings.filter(f => f.status !== 'closed').length) },
+              { label: 'Kapalı Bulgu', value: String(findings.filter(f => f.status === 'closed').length) },
+            ],
+            sections: [
+              {
+                title: `Denetim Oturumları (${runs.length})`,
+                columns: ['Birim / Bölüm', 'Kapsam', 'Saha Tarihi', 'Denetçi', 'Durum'],
+                rows: runs.map(r => [r.department, r.scope, r.fieldwork_date, r.inspector_label, r.status]),
+              },
+              {
+                title: `Tespit Edilen Bulgular ve Aksiyonlar (${findings.length})`,
+                columns: ['Soru ID', 'Bulgu', 'Sorumlu', 'Termin', 'Durum', 'Düzeltici Aksiyon'],
+                rows: findings.map(f => [f.source_question_id, f.finding_text, f.owner_label, f.due_date, f.status, f.action_text || '-']),
+              },
+            ],
+          })
+        }
+      } else {
+        const details = await getAuditDetails(workspaceId, selectedAuditId)
+        const map = {}
+        const findingByQ = {}
+        for (const f of details.findings || []) findingByQ[f.source_question_id] = f
+        for (const a of details.answers || []) {
+          const f = findingByQ[a.source_question_id]
+          map[a.source_question_id] = {
+            answer: a.answer,
+            answerMeaning: a.answer_meaning,
+            reason: a.ud_reason || '',
+            finding: f?.finding_text || '',
+            owner: f?.owner_label || '',
+            due: f?.due_date || '',
+            action: f?.action_text || '',
+            recheck: f?.recheck_due_date || '',
+          }
+        }
+        if (format === 'excel') {
+          exportAuditExcel({ institution, run: details.run, answers: map, questions: auditQuestionData.questions })
+          notify('Seçili denetim raporu (Excel .xlsx) indirildi')
+        } else {
+          const runQuestions = questionsForRun(auditQuestionData.questions, details.run)
+          const { yes, no, score, answered } = auditSummary(map, runQuestions)
+          const answeredRows = runQuestions
+            .filter(q => map[q.id]?.answer)
+            .map(q => [q.code, q.text, map[q.id].answer, map[q.id].finding || map[q.id].reason || '-', map[q.id].owner || '-', map[q.id].due || '-'])
+          exportExecutivePdf({
+            title: `Denetim ve Kalite Raporu — ${details.run.department}`,
+            subtitle: `${details.run.scope} · Saha Tarihi: ${details.run.fieldwork_date} · Denetçi: ${details.run.inspector_label}`,
+            institution,
+            metrics: [
+              { label: 'Uyum Skoru', value: score === null ? '-' : `%${Math.round(score)}` },
+              { label: 'Yanıtlanan Soru', value: `${answered} / ${runQuestions.length}` },
+              { label: 'Evet / Uyumlu', value: String(yes) },
+              { label: 'Hayır / Bulgu', value: String(no) },
+            ],
+            sections: [
+              {
+                title: 'Denetim Soruları ve Bulgular',
+                columns: ['Kod', 'Soru', 'Yanıt', 'Bulgu / Gerekçe', 'Sorumlu', 'Termin'],
+                rows: answeredRows,
+              },
+            ],
+          })
+        }
+      }
+    } catch (err) {
+      notify(messageFor(err))
+    } finally {
+      setAuditBusy(false)
+    }
+  }
+
+  return (
+    <>
+      <div className="report-toolbar">
+        <div><p className="eyebrow">AYRI RAPORLAMA MERKEZİ</p><h2>{periodLabel}</h2></div>
+        <div className="range-tabs">
+          {['Aylık', '3 Aylık', '6 Aylık', 'Yıllık'].map(item => (
+            <button key={item} className={range === item ? 'range-tab active' : 'range-tab'} onClick={() => setRange(item)}>{item}</button>
+          ))}
+        </div>
+      </div>
+
+      <div className="settings-grid" style={{ marginBottom: 18 }}>
+        <section className="panel">
+          <div className="panel-head">
+            <div><p className="eyebrow">MALİ RAPORLAMA</p><h2>Gelir-Gider & Bütçe Raporu</h2></div>
+            <span className="pill green">{periodLabel}</span>
+          </div>
+          <p className="settings-description" style={{ marginTop: 6 }}>
+            Yalnızca seçili dönemin gelir-gider hareketlerini ve bütçe-gerçekleşen karşılaştırmasını içerir (denetim verileri karışmaz).
+          </p>
+          <div className="data-actions">
+            <button className="primary" onClick={handleFinanceBudgetPdf}><Printer size={15} /> Gelir-Gider & Bütçe (PDF)</button>
+            <button className="outline" onClick={() => { exportFinanceAndBudgetExcel({ institution, records: periodRecords, budgets: periodBudgets, periodLabel }); notify('Mali Rapor (Excel .xlsx) indirildi') }}><FileSpreadsheet size={15} /> Gelir-Gider & Bütçe (Excel)</button>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="panel-head">
+            <div><p className="eyebrow">KALİTE & DENETİM RAPORLAMA</p><h2>Denetim ve Kalite Raporu</h2></div>
+            <span className="pill amber">{auditRuns.length} oturum</span>
+          </div>
+          <p className="settings-description" style={{ marginTop: 6, marginBottom: 10 }}>
+            Yalnızca denetim oturumları, uyum skoru, yanıtlanan sorular ve açık bulguları içerir (mali veriler karışmaz).
+          </p>
+          <div style={{ marginBottom: 12 }}>
+            <select className="kind-filter" style={{ width: '100%' }} value={selectedAuditId} onChange={e => setSelectedAuditId(e.target.value)}>
+              <option value="all">Tüm denetim oturumları ({auditRuns.length})</option>
+              {auditRuns.map(run => (
+                <option key={run.id} value={run.id}>{run.department} · {run.scope} ({run.fieldwork_date})</option>
+              ))}
+            </select>
+          </div>
+          <div className="data-actions">
+            <button className="primary" disabled={auditBusy} onClick={() => handleAuditReportExport('pdf')}><Printer size={15} /> Denetim ve Kalite (PDF)</button>
+            <button className="outline" disabled={auditBusy} onClick={() => handleAuditReportExport('excel')}><FileSpreadsheet size={15} /> Denetim ve Kalite (Excel)</button>
+          </div>
+        </section>
+      </div>
+
+      {!hasData && (
+        <div className="report-empty">
+          <FileText size={22} />
+          <b>Dönem mali grafiği için veri gerekli</b>
+          <span>Gelir-Gider bölümünden kayıt eklediğinizde aşağıdaki dönem özeti otomatik hesaplanır.</span>
+        </div>
+      )}
+
+      <section className="report-metrics">
+        <Metric label="Dönem geliri" value={`₺ ${income.toLocaleString('tr-TR')}`} change={hasData ? 'Kayıtlardan hesaplandı' : 'Veri yok'} up />
+        <Metric label="Dönem gideri" value={`₺ ${expense.toLocaleString('tr-TR')}`} change={hasData ? `${periodRecords.filter(i => i.kind === 'Gider').length} kayıt` : 'Veri yok'} up={false} />
+        <Metric label="Faaliyet dengesi" value={`₺ ${balance.toLocaleString('tr-TR')}`} change={balance >= 0 ? 'Pozitif' : 'Negatif'} up={balance >= 0} />
+        <Metric label="Gelir / gider" value={expense ? `${(income / expense * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%` : 'Hesaplanamaz'} change={expense ? 'Dönem oranı' : 'Gider paydası yok'} warning={!expense} />
+      </section>
+
+      <div className="report-grid">
+        <section className="panel report-chart">
+          <div className="panel-head"><div><p className="eyebrow">KARŞILAŞTIRMA</p><h2>Gelir ve gider dağılımı</h2></div><span className="report-source">Kaynak: Gelir-Gider</span></div>
+          <div className="comparison-chart">
+            <div className="comparison-bar income" style={{ height: `${Math.max(8, Math.min(100, income ? income / Math.max(income, expense, 1) * 100 : 8))}%` }}>
+              <b>₺ {income.toLocaleString('tr-TR')}</b><span>Gelir</span>
+            </div>
+            <div className="comparison-bar expense" style={{ height: `${Math.max(8, Math.min(100, expense ? expense / Math.max(income, expense, 1) * 100 : 8))}%` }}>
+              <b>₺ {expense.toLocaleString('tr-TR')}</b><span>Gider</span>
+            </div>
+          </div>
+        </section>
+
+        <section className="panel report-alerts">
+          <div className="panel-head"><div><p className="eyebrow">BİRLEŞİK ARŞİV (İSTEĞE BAĞLI)</p><h2>Tam Kurum Paketi</h2></div></div>
+          <div className="alert-row neutral"><Database size={16} /><span>{periodRecords.length} finansal kayıt, {periodBudgets.length} bütçe kalemi ve {auditRuns.length} denetim oturumu mevcut.</span></div>
+          <p className="settings-description" style={{ margin: '10px 0 14px' }}>
+            İsterseniz tüm modülleri tek bir arşiv dosyasında da dışa aktarabilirsiniz:
+          </p>
+          <div className="data-actions">
+            <button className="outline" onClick={onExportAllPdf}><Printer size={15} /> Tam Paket (PDF)</button>
+            <button className="outline" onClick={onExportAllExcel}><FileSpreadsheet size={15} /> Tam Paket (Excel)</button>
+          </div>
+        </section>
+      </div>
+    </>
+  )
 }
-function SectionPage({ active, notify }) { const config = { 'Veri Merkezi': ['Veri akışınızı yönetin', 'Aylık giriş, ayrıntılı kayıt ve güvenli içe aktarım işlemleri.'], 'Gelir-Gider': ['Mali hareketleri keşfedin', 'Kalem, birim ve dönem bazında izlenebilir finansal görünüm.'], 'Bütçe': ['Bütçe ve gerçekleşen', 'Sapmaları kaynaklarıyla birlikte karşılaştırın.'], 'Denetim ve Kalite': ['Kontrol ve kalite takibi', '311 kaynak soruyu kanıt, bulgu ve aksiyon akışıyla yönetin.'], 'Raporlar': ['Rapor merkezi', 'Yönetici özeti ve ayrıntılı çıktı paketlerinizi oluşturun.'], 'Odam ve Ayarlar': ['Odanızı yapılandırın', 'Kurum sözlüğü, güvenlik, dönem ve hesap tercihleri.'] }[active] || ['', '']; return <section className="section-placeholder"><div className="empty-icon"><Database size={26}/></div><h2>{config[0]}</h2><p>{config[1]}</p><div className="quick-actions"><button className="primary" onClick={() => notify(active+' ekranı hazırlandı')}><Plus size={17}/> İlk kaydı oluştur</button><button className="outline" onClick={() => notify('İçe aktarma penceresi açıldı')}><Upload size={17}/> Dosya içe aktar</button></div><div className="coming-note"><Activity size={17}/><span>Bu çalışma alanı ilk sürüm akışına bağlanıyor. Kaynak, hesap ve sürüm bilgileri her kayıtta korunacak.</span></div></section> }
-function MoreDots(){return <span className="dots">•••</span>}
+
+function StaffPage({ workspaceId, staff, setStaff, notify }) {
+  const inputRef = React.useRef(null)
+  const [preview, setPreview] = useState([])
+  const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [assignments, setAssignments] = useState([])
+  const [dutyOpen, setDutyOpen] = useState(false)
+  const [passwordOpen, setPasswordOpen] = useState(false)
+  const [duty, setDuty] = useState({ key: 'mutemet', label: 'Mutemet' })
+  const [temporaryPassword, setTemporaryPassword] = useState('')
+  const [single, setSingle] = useState({ firstName: '', surname: '', email: '', title: '', department: '', phone: '', employeeCode: '', password: '' })
+
+  const downloadTemplate = () => {
+    const wb = XLSX.utils.book_new()
+    const rows = [{ Ad: 'Ayşe', Soyad: 'Yılmaz', Eposta: 'ayse@example.com', Unvan: 'Hemşire', Birim: 'Acil Servis', Telefon: '', SicilNo: '', Rol: 'viewer', Parola: '' }]
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Personel')
+    XLSX.writeFile(wb, 'personel-yukleme-sablonu.xlsx')
+  }
+
+  const readFile = event => {
+    const file = event.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = e => {
+      try {
+        const workbook = XLSX.read(e.target.result, { type: 'array' })
+        const rows = XLSX.utils.sheet_to_json(workbook.Sheets[workbook.SheetNames[0]], { defval: '' })
+        setPreview(rows.map(row => ({ firstName: row.Ad || row.ad || row.firstName || '', surname: row.Soyad || row.soyad || row.surname || '', title: row.Unvan || row.unvan || row.title || '', department: row.Birim || row.birim || row.department || '', email: row.Eposta || row.eposta || row.email || '', phone: row.Telefon || row.telefon || row.phone || '', employeeCode: row.SicilNo || row.sicilNo || row.employeeCode || '', nationalId: row.TCNo || row.tcNo || row.nationalId || '' })))
+      } catch { notify('Excel dosyası okunamadı') }
+    }
+    reader.readAsArrayBuffer(file)
+  }
+
+  const upload = async () => {
+    if (!preview.length || busy) return
+    setBusy(true)
+    try {
+      const result = await addPersonnelBulk(workspaceId, preview)
+      setStaff(prev => [...prev, ...(result.created || [])])
+      setPreview([])
+      if (inputRef.current) inputRef.current.value = ''
+      notify(`${result.count} personel kaydı işlendi`)
+    } catch (error) { notify(messageFor(error)) } finally { setBusy(false) }
+  }
+
+  const addSingle = async event => {
+    event.preventDefault()
+    setBusy(true)
+    try {
+      const result = await addPersonnel(workspaceId, single)
+      setStaff(prev => [...prev, result.rows?.[0] || result.created?.[0] || result])
+      setSingle({ firstName: '', surname: '', email: '', title: '', department: '', phone: '', employeeCode: '', password: '' })
+      notify('Personel kaydı oluşturuldu. Geçici parola güvenli biçimde gösterildi.')
+      if (result.rows?.[0]?.temporaryPassword) window.prompt('Personelin geçici parolası. Güvenli biçimde teslim edin:', result.rows[0].temporaryPassword)
+    } catch (error) { notify(messageFor(error)) } finally { setBusy(false) }
+  }
+
+  const visibleStaff = staff.filter(row => `${row.first_name} ${row.surname} ${row.title || ''} ${row.department || ''} ${row.employee_code || ''}`.toLocaleLowerCase('tr-TR').includes(query.toLocaleLowerCase('tr-TR')))
+  const selectStaff = row => { setSelected(row); listStaffAssignments(workspaceId, row.id).then(setAssignments).catch(() => setAssignments([])) }
+  const saveDuty = async event => { event.preventDefault(); setBusy(true); try { const item = await assignStaffDuty(workspaceId, selected.id, duty.key, duty.label); setAssignments(prev => [...prev.filter(x => x.assignment_key !== item.assignment_key), item]); setDutyOpen(false); notify('Görev ataması kaydedildi.') } catch (error) { notify(messageFor(error)) } finally { setBusy(false) } }
+  const saveTemporaryPassword = async event => { event.preventDefault(); setBusy(true); try { await issueStaffTemporaryPassword(workspaceId, selected.id, temporaryPassword); setPasswordOpen(false); notify('Geçici parola güvenli biçimde kaydedildi.'); setTemporaryPassword('') } catch (error) { notify(messageFor(error)) } finally { setBusy(false) } }
+
+  return <div className="page-content staff-page">
+    <div className="staff-hero"><div><p className="eyebrow">KURUM PERSONELİ · YÖNETİM</p><h1>Personel çalışma alanı</h1><p className="subheading">Personelinizi tek ekrandan yönetin, görev atayın ve güvenli geçici erişim oluşturun.</p></div><div className="staff-actions"><button className="outline" onClick={downloadTemplate}><Download size={15} /> Şablonu indir</button><label className="primary"><Upload size={15} /> Excel yükle<input ref={inputRef} type="file" accept=".xlsx,.xls,.csv" onChange={readFile} hidden /></label></div></div>
+    <div className="staff-kpis"><div><span>Toplam personel</span><strong>{staff.length}</strong><small>Kurum kadrosu</small></div><div><span>Görevli personel</span><strong>{staff.filter(x => x.title || x.department).length}</strong><small>Profil bilgisi tamamlanan</small></div><div><span>Toplu aktarım</span><strong>Excel</strong><small>2000 satıra kadar</small></div><div><span>Güvenlik</span><strong>MFA</strong><small>Yetkili müdür erişimi</small></div></div>
+    <div className="staff-grid"><section className="staff-directory panel"><div className="staff-toolbar"><div><p className="eyebrow">PERSONEL DİZİNİ</p><h2>{visibleStaff.length} kayıt görüntüleniyor</h2></div><div className="staff-search"><Search size={16} /><input value={query} onChange={e => setQuery(e.target.value)} placeholder="Ad, birim veya sicil no ara" /></div></div><div className="staff-table"><div className="staff-row staff-row-head"><span>Personel</span><span>Görev / Birim</span><span>İletişim</span><span>Durum</span></div>{visibleStaff.map(row => <button className={`staff-row ${selected?.id === row.id ? 'is-selected' : ''}`} key={row.id} onClick={() => selectStaff(row)}><span className="staff-name"><i>{`${row.first_name?.[0] || ''}${row.surname?.[0] || ''}`}</i><b>{row.first_name} {row.surname}<small>{row.employee_code || 'Sicil no girilmedi'}</small></b></span><span><b>{row.title || 'Görev tanımlanmadı'}</b><small>{row.department || 'Birim belirtilmedi'}</small></span><span><b>{row.email || 'E-posta yok'}</b><small>{row.phone || 'Telefon yok'}</small></span><span><em className="status-pill">Aktif</em></span></button>)}{!visibleStaff.length && <div className="staff-empty"><Users size={28} /><b>Personel bulunamadı</b><span>Arama kriterinizi değiştirin veya yeni kayıt ekleyin.</span></div>}</div></section><aside className="staff-side"><section className="panel staff-add"><div className="panel-head"><div><p className="eyebrow">HIZLI KAYIT</p><h2>Tek personel ekle</h2></div><Plus size={18} /></div><form onSubmit={addSingle}><div className="two-fields"><label>Ad<input value={single.firstName} onChange={e => setSingle({ ...single, firstName: e.target.value })} required /></label><label>Soyad<input value={single.surname} onChange={e => setSingle({ ...single, surname: e.target.value })} required /></label></div><label>E-posta<input type="email" value={single.email} onChange={e => setSingle({ ...single, email: e.target.value })} required /></label><div className="two-fields"><label>Ünvan<input value={single.title} onChange={e => setSingle({ ...single, title: e.target.value })} /></label><label>Birim<input value={single.department} onChange={e => setSingle({ ...single, department: e.target.value })} /></label></div><button className="primary full-width" disabled={busy}><Plus size={15} /> Personeli kaydet</button></form></section><section className="panel staff-bulk"><FileSpreadsheet size={22} /><div><b>Toplu personel aktarımı</b><p>Excel şablonunu indirin, doldurun ve tek işlemde yükleyin.</p></div><button className="outline full-width" onClick={downloadTemplate}>Excel şablonunu indir</button></section></aside></div>
+    {preview.length > 0 && <section className="panel staff-preview"><div className="panel-head"><div><p className="eyebrow">AKTARIM ÖNİZLEMESİ</p><h2>{preview.length} kayıt hazır</h2></div><button className="primary" disabled={busy} onClick={upload}>{busy ? 'Kaydediliyor…' : 'Aktarımı onayla'}</button></div><div className="table-wrap"><table><thead><tr><th>Ad Soyad</th><th>Ünvan</th><th>Birim</th><th>E-posta</th><th>Sicil No</th></tr></thead><tbody>{preview.slice(0, 20).map((row, i) => <tr key={i}><td>{row.firstName} {row.surname}</td><td>{row.title || '-'}</td><td>{row.department || '-'}</td><td>{row.email || '-'}</td><td>{row.employeeCode || '-'}</td></tr>)}</tbody></table></div></section>}
+    {selected && <div className="modal-backdrop"><section className="staff-detail-modal"><button className="modal-close" onClick={() => setSelected(null)}><X size={18} /></button><div className="staff-detail-head"><i>{`${selected.first_name?.[0] || ''}${selected.surname?.[0] || ''}`}</i><div><p className="eyebrow">PERSONEL DETAYI</p><h2>{selected.first_name} {selected.surname}</h2><span>{selected.title || 'Görev tanımlanmadı'} · {selected.department || 'Birim belirtilmedi'}</span></div></div><div className="duty-list"><p className="eyebrow">ATANAN GÖREVLER</p>{assignments.length ? assignments.map(item => <span key={item.id} className="duty-chip">{item.assignment_label}</span>) : <small>Bu personele henüz görev atanmadı.</small>}</div><div className="detail-actions"><button className="primary" onClick={() => setDutyOpen(true)}><ShieldCheck size={15} /> Görev ata</button><button className="outline" onClick={() => setPasswordOpen(true)}><Lock size={15} /> Geçici parola</button></div></section></div>}
+    {dutyOpen && <div className="modal-backdrop"><section className="setup-modal"><button className="modal-close" onClick={() => setDutyOpen(false)}><X size={18} /></button><p className="eyebrow">YETKİLENDİRME</p><h2>Görev ata</h2><form onSubmit={saveDuty}><label>Görev<select value={duty.key} onChange={e => setDuty({ key: e.target.value, label: e.target.options[e.target.selectedIndex].text })}><option value="mutemet">Mutemet</option><option value="quality">Toplam Kalite</option><option value="accrual">Tahakkuk</option><option value="income">Gelir Tahakkuk</option><option value="inventory">Ayniyat</option></select></label><button className="primary setup-save" disabled={busy}>Görevi kaydet</button></form></section></div>}
+    {passwordOpen && <div className="modal-backdrop"><section className="setup-modal"><button className="modal-close" onClick={() => setPasswordOpen(false)}><X size={18} /></button><p className="eyebrow">GÜVENLİ ERİŞİM</p><h2>Geçici parola oluştur</h2><p className="setup-copy">Parola hash olarak saklanır ve ekranda tekrar gösterilmez. Personeli güvenli kanaldan bilgilendirin.</p><form onSubmit={saveTemporaryPassword}><label>Geçici parola<input type="password" minLength="12" value={temporaryPassword} onChange={e => setTemporaryPassword(e.target.value)} required /></label><button className="primary setup-save" disabled={busy}>Parolayı kaydet</button></form></section></div>}
+  </div>
+}
+
+function SettingsPage({ institution, workspaceId, onSave, onExportAllExcel, onExportAllPdf, onInstallApp, isStandalone, notify }) {
+  const [name, setName] = useState(institution?.name || '')
+  const [type, setType] = useState(institution?.type || 'Devlet hastanesi')
+  const [year, setYear] = useState(institution?.fiscalYear || String(new Date().getFullYear()))
+  const [exporting, setExporting] = useState(false)
+
+  useEffect(() => {
+    if (institution) {
+      setName(institution.name || '')
+      setType(institution.type || 'Devlet hastanesi')
+      setYear(institution.fiscalYear || String(new Date().getFullYear()))
+    }
+  }, [institution])
+
+  const save = e => {
+    e.preventDefault()
+    onSave({ name: name.trim(), type, fiscalYear: year })
+  }
+
+  const downloadServerBackup = async () => {
+    if (!workspaceId || exporting) return
+    setExporting(true)
+    try {
+      const payload = await exportWorkspaceData(workspaceId)
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = `hastane-sunucu-yedegi-${new Date().toISOString().slice(0, 10)}.json`
+      a.click()
+      URL.revokeObjectURL(a.href)
+      notify('Sunucu veri yedeği (JSON) indirildi')
+    } catch (error) {
+      notify(messageFor(error))
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  return (
+    <div className="settings-grid">
+      <section className="panel">
+        <div className="panel-head"><div><p className="eyebrow">KURUM PROFİLİ</p><h2>Kurum bilgilerini düzenle</h2></div></div>
+        <form className="settings-form" onSubmit={save}>
+          <label>Hastane / kurum adı<input value={name} onChange={e => setName(e.target.value)} required /></label>
+          <label>
+            Kurum tipi
+            <select value={type} onChange={e => setType(e.target.value)}>
+              <option>Devlet hastanesi</option>
+              <option>Şehir hastanesi</option>
+              <option>Özel hastane</option>
+              <option>Üniversite hastanesi</option>
+              <option>Diğer</option>
+            </select>
+          </label>
+          <label>
+            Mali yıl
+            <select value={year} onChange={e => setYear(e.target.value)}>
+              {['2025', '2026', '2027', '2028'].map(y => <option key={y}>{y}</option>)}
+            </select>
+          </label>
+          <button className="primary"><CheckCircle2 size={16} /> Kurum bilgilerini kaydet</button>
+        </form>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head"><div><p className="eyebrow">VERİ ÇIKTISI & KISAYOL</p><h2>Excel, PDF ve Uygulama Kısayolu</h2></div></div>
+        <p className="settings-description">
+          Çalışma alanınızdaki tüm verileri tek seferde çok sayfalı Excel çalışma kitabı, resmi PDF raporu veya ham JSON veri çıktısı olarak indirebilirsiniz.
+        </p>
+        <div className="data-actions" style={{ marginBottom: 16 }}>
+          <button className="primary" disabled={!workspaceId} onClick={onExportAllExcel}><FileSpreadsheet size={15} /> Tüm Veriler (Excel .xlsx)</button>
+          <button className="outline" disabled={!workspaceId} onClick={onExportAllPdf}><Printer size={15} /> Tüm Veriler (PDF)</button>
+          <button className="outline" disabled={!workspaceId || exporting} onClick={downloadServerBackup}><Download size={15} /> JSON Veri Çıktısı</button>
+        </div>
+        {!isStandalone && (
+          <div className="local-warning" style={{ marginTop: 12, alignItems: 'center' }}>
+            <img src="/icon-192-v2.png" alt="Uygulama ikonu" style={{ width: 40, height: 40, borderRadius: 10 }} />
+            <div style={{ flex: 1 }}>
+              <b style={{ display: 'block', color: 'var(--text)' }}>Masaüstü & Mobil Kısayol</b>
+              <span>Uygulamayı telefonunuza veya bilgisayar masaüstüne tek tıkla ekleyin.</span>
+            </div>
+            <button className="outline" onClick={onInstallApp}><Smartphone size={14} /> Kısayol Ekle</button>
+          </div>
+        )}
+        <div className="local-warning">
+          <ShieldCheck size={16} />
+          <span>Tüm mali değişiklikler ve gerekçeli iptaller veritabanında değiştirilemez revizyon geçmişiyle saklanır.</span>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 createRoot(document.getElementById('root')).render(<App />)

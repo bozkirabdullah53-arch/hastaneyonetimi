@@ -6,3 +6,6 @@ dist/
 *.log
 .env.server
 .env.server.*
+.acme-*/
+certs/
+.env.server.generated

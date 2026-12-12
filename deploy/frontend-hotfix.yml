@@ -1,0 +1,7 @@
+services:
+  hospital-api:
+    volumes:
+      - /opt/hastane/release/server/index.js:/app/server/index.js:ro
+  hospital-web:
+    volumes:
+      - /opt/hastane/frontend-mfa-fix:/usr/share/nginx/html:ro

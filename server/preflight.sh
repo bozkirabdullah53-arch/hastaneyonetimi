@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+cd "$(dirname "$0")/.."
 cert=certs/fullchain.pem
 key=certs/privkey.pem
 test -s "$cert" || { echo 'Missing certs/fullchain.pem'; exit 1; }

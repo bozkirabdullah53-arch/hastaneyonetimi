@@ -1,0 +1,4 @@
+FROM release-hospital-api:pre-codex-20261212
+COPY server /app/server
+COPY src/audit-questions.json /app/src/audit-questions.json
+USER node

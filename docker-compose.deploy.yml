@@ -1,0 +1,4 @@
+services:
+  hospital-web:
+    build: null
+    image: release-hospital-web:20261212-staff-ui-v2

@@ -11,7 +11,6 @@ services:
     volumes:
       - hospital_pgdata:/var/lib/postgresql/data
       - ./backend/migrations:/docker-entrypoint-initdb.d:ro
-      - ./backend/init-runtime-role.sh:/docker-entrypoint-initdb.d/99-init-runtime-role.sh:ro
     networks: [hospital-internal]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -23,6 +22,25 @@ services:
     read_only: true
     tmpfs: [/tmp, /run/postgresql]
 
+  hospital-db-init:
+    image: postgres:16-alpine
+    restart: "no"
+    environment:
+      PGHOST: hospital-db
+      PGDATABASE: ${POSTGRES_DB:?Set POSTGRES_DB}
+      PGUSER: ${POSTGRES_USER:?Set POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      API_DB_USER: ${API_DB_USER:?Set API_DB_USER}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?Set API_DB_PASSWORD}
+    volumes:
+      - ./backend/init-runtime-role.sh:/init-runtime-role.sh:ro
+    command: ["sh","/init-runtime-role.sh"]
+    networks: [hospital-internal]
+    depends_on:
+      hospital-db:
+        condition: service_healthy
+    security_opt: ["no-new-privileges:true"]
+
   hospital-api:
     build:
       context: .
@@ -31,7 +49,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 8080
-      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL with least-privilege runtime role}
+      DATABASE_URL: postgres://${API_DB_USER:?Set API_DB_USER}:${API_DB_PASSWORD:?Set API_DB_PASSWORD}@hospital-db:5432/${POSTGRES_DB:?Set POSTGRES_DB}
       DATABASE_SSL: "false"
       ACCESS_TOKEN_SECRET: ${ACCESS_TOKEN_SECRET:?Set ACCESS_TOKEN_SECRET}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?Set TOTP_ENCRYPTION_KEY}
@@ -46,8 +64,8 @@ services:
     expose: ["8080"]
     networks: [hospital-internal, hospital-egress]
     depends_on:
-      hospital-db:
-        condition: service_healthy
+      hospital-db-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 20s
@@ -62,16 +80,11 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.web
-      args:
-        VITE_API_BASE_URL: ""
-        VITE_API_CONFIGURED: "true"
-        VITE_BASE_PATH: "/"
     restart: unless-stopped
     volumes:
-      - ./certs:/run/certs:ro
-    ports: ["8443:443"]
-    ports: ["8443:443"]
-    networks: [hospital-internal]
+      - ./certs/fullchain.pem:/run/certs/fullchain.pem:ro
+      - ./certs/privkey.pem:/run/certs/privkey.pem:ro
+    networks: [hospital-internal, hospital-egress]
     depends_on:
       hospital-api:
         condition: service_healthy

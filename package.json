@@ -9,10 +9,12 @@
     "api:start": "node server/index.js",
     "validate:inventory": "node scripts/validate-audit-inventory.mjs",
     "test:private-api": "node scripts/test-private-api.mjs",
+    "test:http": "node --experimental-require-module scripts/test-http-workflows.mjs",
+    "build:info": "node scripts/make-build-info.mjs",
     "validate:private-migration": "node scripts/validate-private-migration.mjs",
     "validate:deployment": "node scripts/validate-deployment.mjs",
-    "build": "npm run validate:inventory && npm run validate:private-migration && npm run validate:deployment && npm run test:private-api && vite build --base=/",
-    "build:server": "npm run validate:inventory && npm run validate:private-migration && npm run test:private-api && vite build --base=/",
+    "build": "npm run validate:inventory && npm run validate:private-migration && npm run validate:deployment && npm run test:private-api && npm run test:http && npm run build:info && vite build --base=/",
+    "build:server": "npm run build",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {
@@ -33,6 +35,7 @@
     "react-dom": "^18.3.1",
     "typescript": "^5.7.2",
     "vite": "^6.1.0",
+    "xlsx": "^0.18.5",
     "zod": "^4.6.7"
   },
   "devDependencies": {
