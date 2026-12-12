@@ -27,6 +27,8 @@ grant select,insert on audit_events to :"runtime_user";
 grant select,insert on institution_staff to :"runtime_user";
 grant select,insert,update on workspace_staff_profiles to :"runtime_user";
 grant select,insert,update on membership_requests to :"runtime_user";
+grant select,insert on operation_tasks,operation_history,operation_notices,operation_reads to :"runtime_user";
+grant update(status,priority,staff_id,due_date,completed_at,completed_by,updated_at,version) on operation_tasks to :"runtime_user";
 grant usage,select on all sequences in schema public to :"runtime_user";
 grant execute on function review_membership_request(uuid,text,text,uuid) to :"runtime_user";
 revoke execute on function admin_delete_user(uuid,uuid) from :"runtime_user";

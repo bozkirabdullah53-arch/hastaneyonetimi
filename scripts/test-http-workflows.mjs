@@ -7,6 +7,8 @@ import { createApp } from '../server/index.js'
 import { parseCsv, parseMoney } from '../src/lib/csv.js'
 import { auditSummary, questionsForRun } from '../src/lib/audit-model.js'
 
+process.env.SMTP_HOST = ''
+const upgradeMode = process.argv.includes('--upgrade')
 process.env.DATABASE_URL = 'postgres://test:test@localhost/test'
 process.env.ACCESS_TOKEN_SECRET = 'test-only-access-secret-'.repeat(4)
 process.env.TOTP_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64')
@@ -22,7 +24,7 @@ const ids = ['10000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000
 const password = 'TestPassword!2026-Only'
 try {
   const migrationDir = new URL('../backend/migrations/', import.meta.url)
-  const migrations = (await readdir(migrationDir)).filter(f => f.endsWith('.sql')).sort()
+  const migrations = (await readdir(migrationDir)).filter(f => f.endsWith('.sql') && (!upgradeMode || f<'010')).sort()
   for (const file of migrations) await db.exec(await readFile(new URL(file, migrationDir), 'utf8'))
   check((await query("select to_regclass('audit_events') is not null as ready")).rows[0].ready, true, 'fresh install runs every migration')
   const hash = await bcrypt.hash(password, 4)
@@ -33,7 +35,9 @@ try {
   check((await query("select md5(string_agg(to_jsonb(u)::text,'' order by id)) as digest from users u")).rows[0].digest,beforeUpgrade,'migration rerun preserves all user fields')
   await db.exec('create role hospital_api_test')
   const grants = (await readFile(new URL('../backend/init-runtime-role.sh',import.meta.url),'utf8')).split('grant usage on schema public')[1].split('\nSQL')[0]
-  await db.exec(('grant usage on schema public' + grants).replaceAll(':"runtime_user"','hospital_api_test'))
+  const permissions=('grant usage on schema public' + grants).replaceAll(':"runtime_user"','hospital_api_test')
+  const operationGrants=permissions.split('\n').filter(line=>line.includes('operation_')).join('\n')
+  await db.exec(upgradeMode?permissions.split('\n').filter(line=>!line.includes('operation_')).join('\n'):permissions)
   await db.exec('set role hospital_api_test')
   ;({ app } = await createApp({ pool, logger: false }))
   const tokens = ids.map(id => app.jwt.sign({ sub: id, mfa: true }))
@@ -95,13 +99,18 @@ try {
   const foreign = inventory.questions.find(q=>q.sourceId!=='destek-kalite')
   check((await call('PUT',prefix+`/audits/${run.id}/answers`,{sourceQuestionId:foreign.id,answer:'Evet'},1)).status,400,'audit refuses question from different source')
   check((await call('PUT',prefix+`/audits/${run.id}/answers`,{sourceQuestionId:'invented',answer:'Evet'},1)).status,400,'audit refuses invented question')
-  const answer = await call('PUT',prefix+`/audits/${run.id}/answers`,{sourceQuestionId:q.id,answer:'Hayır',answerMeaning:'finding-status',finding:{findingText:'Test issue',ownerLabel:'Test'}},1)
+  const answer = await call('PUT',prefix+`/audits/${run.id}/answers`,{sourceQuestionId:q.id,answer:'Hayır',answerMeaning:'finding-status',finding:{findingText:'Test issue',ownerLabel:'Test',actionText:'Plan',dueDate:'2020-01-01'}},1)
   check(answer.status,200,'audit answer and finding save')
   check(answer.data.answer.answer_meaning,'compliance','server owns question meaning; client cannot suppress findings')
   check(Boolean(answer.data.finding?.id),true,'noncompliance finding persisted')
+  if(!upgradeMode){
+    const openQuality=(await call('GET',prefix+'/operations',undefined,1)).data
+    check([openQuality.findings,openQuality.actions],[1,1],'open finding and late quality action counted')
+  }
   check((await call('POST',prefix+`/audits/${run.id}/close`,{},1)).status,409,'incomplete audit cannot close')
   check((await call('POST',prefix+`/findings/${answer.data.finding.id}/recheck`,{actionText:'Fixed issue',recheckEvidenceReference:'Evidence 123',recheckedByLabel:'Inspector',recheckResult:'passed'},1)).status,200,'evidence-backed recheck closes finding')
   check((await call('GET',prefix+`/audits/${run.id}/details`,undefined,1)).data.findings[0].status,'closed','closed finding survives reload')
+  if(!upgradeMode) check((await call('GET',prefix+'/operations',undefined,1)).data.actions,0,'closed quality action excluded')
   const before = (await query('select count(*)::int as n from audit_answers')).rows[0].n
   check((await call('DELETE',prefix+`/audits/${run.id}`,undefined,1)).status,200,'audit archive works')
   check((await query('select count(*)::int as n from audit_runs')).rows[0].n,1,'archive keeps audit row')
@@ -116,6 +125,71 @@ try {
   check((await call('PUT',prefix+`/audits/${completeRun.id}/answers`,{sourceQuestionId:q.id,answer:'Hayır'},1)).status,409,'closed audit cannot change')
   check((await call('DELETE',prefix+`/audits/${completeRun.id}`,undefined,1)).status,200,'closed audit can archive without data deletion')
   check((await query('select count(*)::int as n from audit_answers where audit_run_id=$1',[completeRun.id])).rows[0].n,33,'closed archive retains all 33 answers')
+  // Exercise upgrades against a populated, entirely synthetic database.
+  const fingerprint = async () => {
+    const state = {}
+    for (const table of ['users','global_admins','workspace_members','institution_staff','financial_records','budgets','audit_runs','audit_answers','findings','record_revisions','audit_events']) {
+      state[table]=(await query(`select count(*)::int as n,md5(string_agg(to_jsonb(t)::text,'' order by to_jsonb(t)::text)) as digest from ${table} t`)).rows[0]
+    }
+    state.amount=(await query('select sum(amount) as total from financial_records')).rows[0].total
+    return state
+  }
+  await query("insert into workspace_members(workspace_id,user_id,role) values($1,$2,'hospital_director')",[registrationWorkspace,ids[2]])
+  const baseline = await fingerprint()
+  const upgrade = await readFile(new URL('010_operations.sql',migrationDir),'utf8')
+  await db.exec('reset role; begin;'+upgrade+'commit;'+operationGrants+'set role hospital_api_test')
+  check(await fingerprint(),baseline,'first transaction preserves seeded accounts, finance and audit data')
+  await db.exec('reset role; begin;'+upgrade+'commit; set role hospital_api_test')
+  check((await query("select has_table_privilege('operation_tasks','DELETE') or has_table_privilege('operation_history','UPDATE') or has_table_privilege('operation_documents','SELECT') as excess")).rows[0].excess,false,'runtime restricted to required permissions')
+  const directorPath='/workspaces/'+registrationWorkspace
+  const localStaff=await call('GET',directorPath+'/personnel',undefined,2)
+  check(localStaff.status,200,'director may view own personnel')
+  check((await call('GET',prefix+'/personnel',undefined,2)).status,403,'director in another institution remains viewer here')
+  check((await call('POST',directorPath+'/tasks',{title:'Test director'},2)).status,200,'director can create in own institution')
+  check((await call('GET',directorPath+'/operations',undefined,3)).status,404,'outside editor denied summary')
+  check((await call('GET',prefix+'/personnel',undefined,3)).status,403,'editor cannot manage personnel')
+  check(await fingerprint(),baseline,'repeated migration preserves identities, finance totals, audits and staff')
+  const tasks=prefix+'/tasks', notices=prefix+'/notifications', summary=prefix+'/operations'
+  const staffId=(await call('GET',prefix+'/personnel',undefined,1)).data[0].id
+  const taskBody={title:'Kontrol',staffId,dueDate:'2020-01-01',priority:'urgent'}
+  check((await call('POST',tasks,taskBody,2)).status,403,'viewer cannot create tasks')
+  check((await call('POST',tasks,taskBody,0)).status,404,'nonmember cannot create tasks')
+  check((await call('POST','/workspaces/'+registrationWorkspace+'/tasks',taskBody,1)).status,400,'cross-workspace assignee rejected')
+  check((await call('POST',tasks,{...taskBody,dueDate:'2026-02-31'},1)).status,400,'impossible task date rejected')
+  check((await call('POST',tasks,{...taskBody,created_by:ids[2]},1)).status,400,'creator injection rejected')
+  const made=await call('POST',tasks,taskBody,1)
+  check(made.status,200,'create task')
+  const item=tasks+'/'+made.data.id
+  check((await call('GET',tasks,undefined,2)).data.tasks.length,1,'viewer reads tasks')
+  check((await call('GET',tasks,undefined,0)).status,404,'task list isolated')
+  check((await call('PATCH',item,{version:1,status:'done'},2)).status,403,'viewer cannot complete')
+  check((await call('PATCH','/workspaces/'+registrationWorkspace+'/tasks/'+made.data.id,{version:1,status:'done'},1)).status,404,'cross-workspace modification denied')
+  check((await call('GET',summary,undefined,1)).data.overdue,1,'late task counted')
+  const shared=(await call('GET',notices,undefined,2)).data[0]
+  check((await call('POST',notices+'/'+shared.id+'/read',{},2)).status,200,'personal read receipt')
+  check((await call('GET',summary,undefined,2)).data.unread,0,'read counter')
+  check((await call('GET',summary,undefined,1)).data.unread,1,'other member unread preserved')
+  check((await call('GET',notices,undefined,0)).status,404,'notifications isolated')
+  check((await call('POST','/workspaces/'+registrationWorkspace+'/notifications/'+shared.id+'/read',{},1)).status,404,'foreign receipt rejected')
+  for(const [i,status] of ['active','blocked','done'].entries()){
+    const updated=await call('PATCH',item,{version:i+1,status,priority:'high'},3)
+    check(updated.data.status,status,'editor updates '+status)
+    check((await call('GET',summary,undefined,1)).data.open_tasks,i===2?0:1,'open count '+status)
+    if(i===2) check(Boolean(updated.data.completed_at && updated.data.completed_by===ids[3]),true,'completion actor and timestamp')
+  }
+  check((await call('PATCH',item,{version:1,status:'active'},1)).status,409,'stale edit rejected')
+  check((await query('select count(*)::int as n from operation_history where task_id=$1',[made.data.id])).rows[0].n,4,'append-only task history')
+  const personal=(await call('GET',notices,undefined,1)).data.find(n=>n.user_id)
+  check((await call('POST',notices+'/'+personal.id+'/read',{},2)).status,404,'private receipt denied')
+  check((await call('GET',notices,undefined,2)).data.length,1,'private notices hidden')
+  const cancelled=(await call('POST',tasks,taskBody,1)).data
+  check((await call('PATCH',tasks+'/'+cancelled.id,{version:1,status:'cancelled'},1)).status,200,'cancel')
+  check((await call('GET',summary,undefined,1)).data.overdue,0,'terminal tasks excluded')
+  check((await call('GET','/admin/operation-notices',undefined,1)).status,403,'global view restricted')
+  check((await call('GET','/admin/operation-notices')).status,200,'global announcements available')
+  await db.exec('reset role; begin;'+upgrade+'commit; set role hospital_api_test')
+  check((await query('select count(*)::int as n from operation_history where task_id=$1',[made.data.id])).rows[0].n,4,'populated task history survives migration')
+  check(await fingerprint(),baseline,'operations preserve all legacy fingerprints, financial sum and audit count')
   const exported = await call('GET',prefix+'/export',undefined,1)
   check(exported.data.financialRecords.length,3,'export includes voided financial history')
   check(exported.data.auditRuns.length,2,'export includes archived audits')

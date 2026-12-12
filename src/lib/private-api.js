@@ -62,7 +62,7 @@ async function refresh() {
   return refreshPromise
 }
 
-async function request(path, options = {}) {
+export async function request(path, options = {}) {
   const { auth = true } = options
   try {
     return await rawRequest(path, options)

@@ -1,6 +1,6 @@
 {
-  "releaseId": "20261212-data-preservation-v1",
-  "sourceSha256": "f24bbb2dd324a8fd05ce9f45353e628dab86e202de98f85f85c7664315a3e5b5",
-  "builtAt": "2026-12-12T10:14:46.605Z",
-  "baseCommit": "612424658654b053a0f0dea103153e951726cb33"
+  "releaseId": "20261212-operations-v1",
+  "sourceSha256": "5016fa214c490c4362c506cfce6665c743b89d8b341d8014628cd325349e5207",
+  "builtAt": "2026-12-12T11:57:45.054Z",
+  "baseCommit": "4548d97090932b6ac4848126ecd99b07ce193cc5"
 }

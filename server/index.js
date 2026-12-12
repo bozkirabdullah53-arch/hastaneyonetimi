@@ -1,3 +1,4 @@
+import { operations } from './operations.js'
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
 import helmet from '@fastify/helmet'
@@ -230,6 +231,7 @@ async function withDirectorWorkspace(request, reply, handler) {
 }
 
 await app.register(async api => {
+  operations(api, { pool, authenticate, withWorkspace, actorTransaction, requireUuid, isGlobalAdmin })
   // --- AUTH ---
   api.post('/auth/register', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (request, reply) => {
     requireFields(request.body, ['email', 'password', 'firstName', 'surname'])
@@ -1037,7 +1039,7 @@ await app.register(async api => {
     membershipRegistrationEnabled: true,
     emailVerificationRequired: false,
     approvalRequired: true,
-    releaseId: '20261212-personnel-v1',
+    releaseId: '20261212-operations-v1',
     mfa: 'totp',
     globalAdminEmail,
   }))

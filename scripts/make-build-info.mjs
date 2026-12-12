@@ -5,8 +5,8 @@ async function scan(dir) {
   for (const entry of (await readdir(dir, { withFileTypes: true })).sort((a,b)=>a.name.localeCompare(b.name))) {
     const path = `${dir}/${entry.name}`
     if(entry.isDirectory()) await scan(path)
-    else { hash.update(path); hash.update(await readFile(path)) }
+    else { hash.update(path); const bytes=await readFile(path); hash.update(bytes.includes(0)?bytes:bytes.toString('utf8').replace(/\r\n/g,'\n')) }
   }
 }
 for (const dir of ['src','server','backend']) await scan(dir)
-await writeFile('public/build-info.json', JSON.stringify({ releaseId: '20261212-data-preservation-v1', sourceSha256: hash.digest('hex'), builtAt: new Date().toISOString(), baseCommit: '612424658654b053a0f0dea103153e951726cb33' }, null, 2))
+await writeFile('public/build-info.json', JSON.stringify({ releaseId: '20261212-operations-v1', sourceSha256: hash.digest('hex'), builtAt: new Date().toISOString(), baseCommit: '4548d97090932b6ac4848126ecd99b07ce193cc5' }, null, 2))

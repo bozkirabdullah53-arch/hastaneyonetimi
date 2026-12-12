@@ -1,4 +1,6 @@
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Tasks, Inbox, OperationStrip, useOperations } from './components/Operations'
+import { ListChecks } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import {
   Activity, ArrowDownRight, ArrowUpRight, BarChart3, Bell, Building2, ChevronDown,
@@ -30,6 +32,8 @@ const MembershipGate = lazy(() => import('./components/AuthGate').then(m => ({ d
 
 const navItems = [
   ['Özet', LayoutDashboard],
+  ['Görev Merkezi', ListChecks],
+  ['Bildirimler', Bell],
   ['Gelir-Gider', WalletCards],
   ['Denetim ve Kalite', ClipboardCheck],
   ['Raporlar', FileText],
@@ -772,6 +776,12 @@ function AppShell({ session, onSignOut, isAdmin = false, totalUsersCount = 0, on
     return [...base.filter(i => !q || i.label.toLocaleLowerCase('tr-TR').includes(q)), ...recMatches]
   }, [cmdQuery, records, theme])
 
+  const ops=useOperations(workspaceId,active)
+  const [taskFilter,setTaskFilter]=useState('')
+  useEffect(()=>{if(active!=='Görev Merkezi')setTaskFilter('')},[active])
+  const navigateOperation=(page,filter='')=>{setTaskFilter(filter);setActive(page)}
+  const operationPage=['Görev Merkezi','Bildirimler'].includes(active)
+
   if (!dataReady) return <div className="auth-loading">Özel oda ve kayıtlar yükleniyor…</div>
 
   return (
@@ -848,14 +858,15 @@ function AppShell({ session, onSignOut, isAdmin = false, totalUsersCount = 0, on
             <div className="notif-wrap">
               <button className="icon-btn notification" aria-label="Bildirimler" onClick={() => setNotifOpen(o => !o)}>
                 <Bell size={18} />
-                {notifications.length > 0 && <i></i>}
+                {(notifications.length > 0 || ops.data?.unread>0) && <i></i>}
               </button>
               {notifOpen && (
                 <div className="notif-popover" role="dialog" aria-label="Bildirimler">
                   <div className="notif-head">
-                    <b>Bildirimler ({notifications.length})</b>
+                    <b>Kurum uyarıları ({notifications.length})</b>
                     <button className="text-btn" onClick={() => setNotifOpen(false)}>Kapat</button>
                   </div>
+                  <button className="notif-item" onClick={()=>{setNotifOpen(false);setActive('Bildirimler')}}><Bell size={15}/>Gelen kutusu · {ops.data?.unread??'—'} okunmamış</button>
                   {notifications.length === 0 ? (
                     <div className="notif-item"><CheckCircle2 size={15} color="#0d9488" /><span>Şu anda bekleyen bir uyarı bulunmuyor.</span></div>
                   ) : notifications.map(n => (
@@ -888,17 +899,19 @@ function AppShell({ session, onSignOut, isAdmin = false, totalUsersCount = 0, on
             <div>
               <p className="eyebrow">{todayLabel}</p>
               <h1>{active === 'Özet' ? 'Yönetim Özeti' : active}</h1>
-              <p className="subheading">Hastanenizin mali ve operasyonel görünümü tek ekranda.</p>
+              <p className="subheading">{active==='Görev Merkezi'?'Görev ayrıntıları ve işlemler için bir satır seçin.':active==='Bildirimler'?'Kurum duyuruları ve size özel güncellemeler.':'Hastanenizin mali ve operasyonel görünümü tek ekranda.'}</p>
             </div>
-            <div className="data-actions">
+            {!operationPage && <div className="data-actions">
               <button className="outline" onClick={exportAllExcel}><FileSpreadsheet size={15} /> Excel</button>
               <button className="outline" onClick={exportAllPdf}><Printer size={15} /> PDF</button>
               <button className="primary" onClick={handlePrimaryNewRecord}><Plus size={17} /> Yeni kayıt</button>
-            </div>
+            </div>}
           </div>
 
+          {active==='Görev Merkezi' && <Tasks key={workspaceId} ops={ops} initial={taskFilter}/>}
+          {active==='Bildirimler' && <Inbox key={workspaceId} ops={ops} navigate={setActive} isAdmin={isAdmin}/>}
           {active === 'Özet' && (
-            <Dashboard
+            <Dashboard ops={ops} navigateOperation={navigateOperation}
               records={records}
               budgets={budgets}
               auditRuns={auditRuns}
@@ -1078,7 +1091,7 @@ function InstitutionSetup({ initial, isEdit, onSave, onClose }) {
   )
 }
 
-function Dashboard({ records, budgets, auditRuns, range, fiscalYear, monthIndex, onNavigate, onStartAudit }) {
+function Dashboard({ ops, navigateOperation, records, budgets, auditRuns, range, fiscalYear, monthIndex, onNavigate, onStartAudit }) {
   const allowedMonths = getAllowedMonths(range, fiscalYear, monthIndex)
   const periodRecords = records.filter(item => allowedMonths.includes(item.month))
   const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + item.amount, 0)
@@ -1101,10 +1114,11 @@ function Dashboard({ records, budgets, auditRuns, range, fiscalYear, monthIndex,
         <button onClick={() => onNavigate('Gelir-Gider')}>Kayıtları incele <ArrowUpRight size={14} /></button>
       </div>
 
+      <OperationStrip ops={ops} navigate={navigateOperation} budget={budgetTotal} expense={expense}/>
       <section className="metric-grid">
-        <Metric label="Toplam gelir" value={`₺ ${income.toLocaleString('tr-TR')}`} change={total ? `${periodRecords.filter(i => i.kind === 'Gelir').length} kayıt` : 'Henüz veri yok'} up />
-        <Metric label="Toplam gider" value={`₺ ${expense.toLocaleString('tr-TR')}`} change={total ? `${periodRecords.filter(i => i.kind === 'Gider').length} kayıt` : 'Henüz veri yok'} up={false} />
-        <Metric label="Faaliyet dengesi" value={`₺ ${(income - expense).toLocaleString('tr-TR')}`} change={total ? (income >= expense ? 'Pozitif' : 'Negatif') : 'Veri yok'} up={income >= expense} />
+        <Metric onClick={()=>onNavigate('Gelir-Gider')} label="Toplam gelir" value={`₺ ${income.toLocaleString('tr-TR')}`} change={total ? `${periodRecords.filter(i => i.kind === 'Gelir').length} kayıt` : 'Henüz veri yok'} up />
+        <Metric onClick={()=>onNavigate('Gelir-Gider')} label="Toplam gider" value={`₺ ${expense.toLocaleString('tr-TR')}`} change={total ? `${periodRecords.filter(i => i.kind === 'Gider').length} kayıt` : 'Henüz veri yok'} up={false} />
+        <Metric onClick={()=>onNavigate('Gelir-Gider')} label="Faaliyet dengesi" value={`₺ ${(income - expense).toLocaleString('tr-TR')}`} change={total ? (income >= expense ? 'Pozitif' : 'Negatif') : 'Veri yok'} up={income >= expense} />
         <Metric label="Gelir / gider" value={expense ? `${(income / expense * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%` : 'Hesaplanamaz'} change={expense ? 'Dönem oranı' : 'Payda yok'} warning={!expense} />
         <Metric label="Tahsilat oranı" value={income > 0 && collection > 0 ? `${(collection / income * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}%` : 'Hesaplanamaz'} change={collection > 0 ? `₺ ${collection.toLocaleString('tr-TR')} tahsilat` : 'Tahsilat verisi yok'} warning={!(income > 0 && collection > 0)} up />
         <Metric label="Veri tamlığı" value={total ? 'Aktif' : 'Veri yok'} change={`${total} kayıt (${getPeriodHeading(range, fiscalYear, monthIndex)})`} warning={!total} up />
@@ -1197,15 +1211,16 @@ function Dashboard({ records, budgets, auditRuns, range, fiscalYear, monthIndex,
   )
 }
 
-function Metric({ label, value, change, up, warning }) {
+function Metric({ label, value, change, up, warning, onClick }) {
+  const Tag=onClick?'button':'div'
   return (
-    <div className="metric">
+    <Tag onClick={onClick} className={onClick?'metric ops-link':'metric'}>
       <span className="metric-label">{label}</span>
       <strong>{value}</strong>
       <span className={warning ? 'metric-change warning' : up ? 'metric-change up' : 'metric-change down'}>
         {!warning && (up ? <ArrowUpRight size={13} /> : <ArrowDownRight size={13} />)} {change}
       </span>
-    </div>
+    </Tag>
   )
 }
 
