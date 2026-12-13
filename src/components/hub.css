@@ -18,3 +18,12 @@
 .hub [role=alert]{color:#c2410c}.hub [role=status]{color:var(--brand)}
 .hub-history{margin-top:18px;border-left:2px solid var(--brand);padding-left:14px}
 @media(max-width:800px){.hub-grid.split,.hub-form{display:block}.hub-grid.split>div{max-height:32vh;overflow:auto}.hub label{margin-bottom:12px}.hub-bar{gap:4px}.hub .hub-row,.hub button.hub-row{grid-template-columns:1fr auto}.hub-row svg{display:none}.hub button{min-height:42px}}
+
+.quality-case{margin:14px;padding:16px;border:1px solid var(--border);border-radius:14px;overflow-wrap:anywhere}
+.hub .quality-case h4,.hub .quality-case p{margin:10px 0;color:inherit}
+.quality-case progress{width:100%;accent-color:#0d9488}
+.quality-case .outline{margin-top:12px}
+.quality-board .hub-bar>*{min-width:0;max-width:100%}
+.check-history{padding:10px 0;overflow-wrap:anywhere}
+.check-history summary{cursor:pointer;font-weight:600}
+.check-history span{display:block}

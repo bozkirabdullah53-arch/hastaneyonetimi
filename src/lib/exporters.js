@@ -1,3 +1,4 @@
+import {financialReport,budgetSheet} from './financial-report'
 import { auditSummary, questionsForRun } from './audit-model'
 
 function autoCols(rows) {
@@ -30,16 +31,14 @@ function esc(str) {
 export async function exportFinancialExcel({ institution, records, periodLabel }) {
   const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
-  const income = records.filter(r => r.kind === 'Gelir').reduce((s, r) => s + Number(r.amount), 0)
-  const expense = records.filter(r => r.kind === 'Gider').reduce((s, r) => s + Number(r.amount), 0)
-
+  const {income,expense,balance}=financialReport(records)
   appendSheet(XLSX, wb, 'Özet', [
     { Alan: 'Kurum', Değer: institution?.name || '-' },
     { Alan: 'Kurum Tipi', Değer: institution?.type || '-' },
     { Alan: 'Dönem', Değer: periodLabel },
     { Alan: 'Toplam Gelir (TL)', Değer: income },
     { Alan: 'Toplam Gider (TL)', Değer: expense },
-    { Alan: 'Faaliyet Dengesi (TL)', Değer: income - expense },
+    { Alan: 'Faaliyet Dengesi (TL)', Değer: balance },
     { Alan: 'Kayıt Sayısı', Değer: records.length },
     { Alan: 'Oluşturma Tarihi', Değer: new Date().toLocaleString('tr-TR') },
   ])
@@ -64,19 +63,7 @@ export async function exportFinancialExcel({ institution, records, periodLabel }
 export async function exportBudgetExcel({ institution, budgets, records, periodLabel }) {
   const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
-  const names = [...new Set([...budgets.map(b => b.category), ...records.filter(r => r.kind === 'Gider').map(r => r.category)])]
-  const comparison = names.map(name => {
-    const planned = budgets.filter(b => b.category === name).reduce((s, b) => s + Number(b.amount), 0)
-    const actual = records.filter(r => r.kind === 'Gider' && r.category === name).reduce((s, r) => s + Number(r.amount), 0)
-    return {
-      Kalem: name,
-      'Planlanan Bütçe (TL)': planned,
-      'Gerçekleşen Gider (TL)': actual,
-      'Sapma (TL)': actual - planned,
-      'Gerçekleşme (%)': planned > 0 ? Number(((actual / planned) * 100).toFixed(1)) : 0,
-    }
-  })
-
+  const comparison=budgetSheet(financialReport(records,budgets).rows,'Kalem')
   appendSheet(XLSX, wb, 'Bütçe-Gerçekleşen', comparison)
   appendSheet(XLSX,
     wb,
@@ -137,18 +124,15 @@ export async function exportAuditExcel({ institution, run, answers, questions })
 export async function exportFinanceAndBudgetExcel({ institution, records, budgets, periodLabel }) {
   const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
-  const income = records.filter(r => r.kind === 'Gelir').reduce((s, r) => s + Number(r.amount), 0)
-  const expense = records.filter(r => r.kind === 'Gider').reduce((s, r) => s + Number(r.amount), 0)
-  const budgetTotal = budgets.reduce((s, b) => s + Number(b.amount), 0)
-
+  const {income,expense,balance,budgetTotal,variance,rows}=financialReport(records,budgets)
   appendSheet(XLSX, wb, 'Mali Özet', [
     { Alan: 'Kurum', Değer: institution?.name || '-' },
     { Alan: 'Dönem', Değer: periodLabel },
     { Alan: 'Toplam Gelir (TL)', Değer: income },
     { Alan: 'Toplam Gider (TL)', Değer: expense },
-    { Alan: 'Faaliyet Dengesi (TL)', Değer: income - expense },
-    { Alan: 'Planlanan Bütçe (TL)', Değer: budgetTotal },
-    { Alan: 'Bütçe Sapması (TL)', Değer: budgetTotal ? expense - budgetTotal : 0 },
+    { Alan: 'Faaliyet Dengesi (TL)', Değer: balance },
+    { Alan: 'Planlanan Bütçe (TL)', Değer: budgetTotal || 'Girilmedi' },
+    { Alan: 'Bütçe Sapması (TL)', Değer: variance ?? 'Hesaplanamaz' },
     { Alan: 'Oluşturma Tarihi', Değer: new Date().toLocaleString('tr-TR') },
   ])
 
@@ -166,22 +150,7 @@ export async function exportFinanceAndBudgetExcel({ institution, records, budget
     }))
   )
 
-  const names = [...new Set([...budgets.map(b => b.category), ...records.filter(r => r.kind === 'Gider').map(r => r.category)])]
-  appendSheet(XLSX,
-    wb,
-    'Bütçe-Gerçekleşen',
-    names.map(name => {
-      const planned = budgets.filter(b => b.category === name).reduce((s, b) => s + Number(b.amount), 0)
-      const actual = records.filter(r => r.kind === 'Gider' && r.category === name).reduce((s, r) => s + Number(r.amount), 0)
-      return {
-        'Gider Kalemi': name,
-        'Planlanan Bütçe (TL)': planned,
-        'Gerçekleşen Gider (TL)': actual,
-        'Sapma (TL)': actual - planned,
-        'Gerçekleşme (%)': planned > 0 ? Number(((actual / planned) * 100).toFixed(1)) : 0,
-      }
-    })
-  )
+  appendSheet(XLSX,wb,'Bütçe-Gerçekleşen',budgetSheet(rows,'Gider Kalemi'))
 
   XLSX.writeFile(wb, `hastane-mali-butce-raporu-${fileDate()}.xlsx`)
 }

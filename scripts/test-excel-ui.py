@@ -56,5 +56,41 @@ with sync_playwright() as p:
             assert '1500000' in wb.read('xl/worksheets/sheet1.xml').decode()
         assert len(requests)==1 and not errors,(requests,errors)
         print(width,'lazy loading, template, preview, budget OK')
+        from xml.etree import ElementTree as ET
+        with ZipFile(budget.value.path()) as wb:
+            cells=ET.fromstring(wb.read('xl/worksheets/sheet1.xml')).findall('.//{*}row')[1]
+            plan,spent,gap=[float(c.find('{*}v').text) for c in cells[1:4]]
+        assert gap==spent-plan
+        fmt=lambda n:format(int(n),',').replace(',','.')
+        screen=page.locator('.budget-cat-top').first.inner_text()
+        assert fmt(plan) in screen and fmt(spent) in screen,screen
+        with page.expect_popup(timeout=6000) as popup:
+            page.get_by_text('PDF',exact=True).first.click()
+        planned=popup.value
+        vals=planned.locator('tbody tr').first.locator('td').all_inner_texts()
+        assert vals[1:4]==['₺ '+fmt(n) for n in (plan,spent,gap)],vals
+        planned.close()
+        print(width,'matched plan, expense, variance',plan,spent,gap)
+        original=responses['budgets']
+        responses['budgets']={'budgets':[]}
+        page.reload()
+        page.get_by_text('Bütçe girilmedi',exact=True).first.wait_for(timeout=8000)
+        page.get_by_text('Hesaplanamaz',exact=True).first.wait_for()
+        with page.expect_download(timeout=8000) as missing:
+            page.get_by_text('Excel',exact=True).first.click()
+        with ZipFile(missing.value.path()) as wb:
+            xml=wb.read('xl/worksheets/sheet1.xml').decode()
+            assert 'Girilmedi' in xml and xml.count('Hesaplanamaz')==2
+        with page.expect_popup(timeout=6000) as opened:
+            page.get_by_text('PDF',exact=True).first.click()
+        report=opened.value
+        report.locator('.kpi').filter(has_text='Hesaplanamaz').wait_for(timeout=6000)
+        assert 'Girilmedi' in report.locator('tbody').first.inner_text()
+        assert 'Hesaplanamaz' in report.locator('tbody').first.inner_text()
+        assert report.pdf().startswith(b'%PDF')
+        report.close()
+        responses['budgets']=original
+        assert not errors,errors
+        print(width,'screen Excel print and PDF checks passed')
         page.close()
     browser.close()

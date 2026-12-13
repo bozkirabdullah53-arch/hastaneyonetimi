@@ -282,9 +282,22 @@ try {
   for(const task of corrective){
     check((await recheck()).status,409,'cannot close with pending actions')
     check((await act('submit',1,3,task.id)).status,200,'send action')
-    check((await act('approve',2,1,task.id)).status,200,'verify action')
+    if(task===corrective[0]){
+      check((await post('steps',{taskId:task.id,event:'return',version:2,note:'Eksik kanıt'})).status,200,'return incomplete proof')
+      check((await post('steps',{taskId:task.id,event:'submit',version:3,note:'proof-v2'},3)).status,200,'submit revised proof')
+      const log=(await call('GET',tasks+'/'+task.id+'/timeline',undefined,1)).data
+      check(log.filter(e=>['return','submit'].includes(e.event)).map(e=>e.note),['proof-123','Eksik kanıt','proof-v2'],'original proof and return history')
+    }
+    check((await act('approve',task===corrective[0]?4:2,1,task.id)).status,200,'verify action')
   }
+  const failedCheck={actionText:'Original measure',recheckEvidenceReference:'Ref-old',recheckedByLabel:'Reviewer',recheckResult:'failed'}
+  const checkPath='findings/'+issue.id+'/recheck'
+  check((await post(checkPath,failedCheck,2)).status,403,'viewer cannot record effectiveness')
+  check((await post(checkPath,failedCheck)).data.status,'recheck_failed','ineffective measure stays open')
   check((await recheck()).status,200,'existing audit review works after actions')
+  const reviewed=(await call('GET',prefix+'/audits/'+qualityRun.id+'/details',undefined,1)).data
+  check(reviewed.checks.map(c=>[c.event_type,c.action,c.evidence]),[['finding_closed','Fixed','Ref123'],['recheck_failed','Original measure','Ref-old']],'recheck evidence retained')
+  check((await post(checkPath,failedCheck)).status,409,'closed finding immutable')
   const child=(await post('tasks',{...taskBody,parentId:newTask.id})).data
   const dependent=(await post('tasks',{...taskBody,dependsOn:newTask.id})).data
   const finish=id=>call('PATCH',tasks+'/'+id,{version:1,status:'done'},3)

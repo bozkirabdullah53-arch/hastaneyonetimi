@@ -1,3 +1,4 @@
+import {financialReport,budgetPrint} from './lib/financial-report'
 import React, { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import Advisor from './components/Advisor'
 import { MessageSquare } from 'lucide-react'
@@ -1286,8 +1287,7 @@ function FinanceHubPage({ initial, clearTarget, institution, records, range, set
     )
   }, [records, scopeMode, allowedMonths, kindFilter, searchQuery])
 
-  const totalIncome = filteredRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + item.amount, 0)
-  const totalExpense = filteredRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + item.amount, 0)
+  const {income:totalIncome,expense:totalExpense}=financialReport(filteredRecords)
   const selectedCategory = category === 'Diğer' ? customCategory.trim() : category
 
   const categories = useMemo(() => {
@@ -1610,19 +1610,7 @@ function BudgetPage({ institution, records, budgets, addBudgetItem, removeBudget
   const periodLabel = getPeriodHeading(range, fiscalYear, monthIndex)
   const actuals = records.filter(r => r.kind === 'Gider' && allowedMonths.includes(r.month))
   const budgetItems = budgets.filter(b => allowedMonths.includes(b.month))
-  const budgetTotal = budgetItems.reduce((s, b) => s + b.amount, 0)
-  const actualTotal = actuals.reduce((s, r) => s + r.amount, 0)
-  const variance = actualTotal - budgetTotal
-
-  const categoryComparison = useMemo(() => {
-    const names = [...new Set([...budgetItems.map(b => b.category), ...actuals.map(a => a.category)])]
-    return names.map(name => {
-      const planned = budgetItems.filter(b => b.category === name).reduce((s, b) => s + b.amount, 0)
-      const spent = actuals.filter(a => a.category === name).reduce((s, a) => s + a.amount, 0)
-      const pct = planned > 0 ? (spent / planned) * 100 : (spent > 0 ? 100 : 0)
-      return { name, planned, spent, pct }
-    }).sort((a, b) => b.spent - a.spent)
-  }, [budgetItems, actuals])
+  const {budgetTotal,expense:actualTotal,variance,rows:categoryComparison}=financialReport(actuals,budgetItems)
 
   const save = async e => {
     e.preventDefault()
@@ -1637,16 +1625,16 @@ function BudgetPage({ institution, records, budgets, addBudgetItem, removeBudget
       subtitle: `Dönem: ${periodLabel} (${range})`,
       institution,
       metrics: [
-        { label: 'Planlanan Bütçe', value: `₺ ${budgetTotal.toLocaleString('tr-TR')}` },
+        { label: 'Planlanan Bütçe', value: budgetTotal?`₺ ${budgetTotal.toLocaleString('tr-TR')}`:'Girilmedi' },
         { label: 'Gerçekleşen Gider', value: `₺ ${actualTotal.toLocaleString('tr-TR')}` },
-        { label: 'Sapma', value: `₺ ${variance.toLocaleString('tr-TR')}` },
+        { label: 'Sapma', value: variance===null?'Hesaplanamaz':`₺ ${variance.toLocaleString('tr-TR')}` },
         { label: 'Gerçekleşme Oranı', value: budgetTotal ? `%${(actualTotal / budgetTotal * 100).toFixed(1)}` : '-' },
       ],
       sections: [
         {
           title: 'Kalem Bazlı Bütçe Karşılaştırması',
           columns: ['Gider Kalemi', 'Planlanan (TL)', 'Gerçekleşen (TL)', 'Sapma (TL)', 'Oran'],
-          rows: categoryComparison.map(c => [c.name, `₺ ${c.planned.toLocaleString('tr-TR')}`, `₺ ${c.spent.toLocaleString('tr-TR')}`, `₺ ${(c.spent - c.planned).toLocaleString('tr-TR')}`, c.planned ? `%${c.pct.toFixed(1)}` : '-']),
+          rows: budgetPrint(categoryComparison),
         },
       ],
     })
@@ -1817,6 +1805,7 @@ function AuditPage({ institution, workspaceId, auditRuns, onRunsChanged, notify,
             action: f?.action_text || '',
             recheck: f?.recheck_due_date || '',
             findingId: f?.id, findingStatus: f?.status,
+            checks:f?(data.checks||[]).filter(c=>c.finding_id===f.id):[],
           }
         }
         setAnswers(map)
@@ -1885,12 +1874,16 @@ function AuditPage({ institution, workspaceId, auditRuns, onRunsChanged, notify,
   const finishFinding = async (question, value) => {
     if (!value.findingId) { notify('Önce bulguyu kaydedin.'); return false }
     try {
-      await recheckFinding(workspaceId, value.findingId, {
+      const result=await recheckFinding(workspaceId, value.findingId, {
         actionText: value.action, recheckEvidenceReference: value.recheckEvidence,
-        recheckedByLabel: userDisplayName || 'Denetçi', recheckResult: 'passed',
+        recheckedByLabel: userDisplayName || 'Denetçi', recheckResult: value.outcome,
       })
-      setAnswers(curr => ({ ...curr, [question.id]: { ...value, findingStatus: 'closed' } }))
-      await onRunsChanged(); notify('Tekrar kontrol kaydedildi ve bulgu kapatıldı.'); return true
+      const check={...result.check,evidence:value.recheckEvidence.trim(),action:value.action.trim(),reviewer:userDisplayName||'Denetçi'}
+      const next={...value,findingStatus:result.status,checks:[check,...(value.checks||[])],recheckEvidence:'',outcome:''}
+      setAnswers(curr=>({...curr,[question.id]:next}))
+      notify(result.status==='closed'?'Etkinlik doğrulandı ve bulgu kapatıldı.':'Kontrol kaydedildi. Bulgu yeni faaliyet için açık kaldı.')
+      onRunsChanged().catch(()=>notify('Kontrol kaydedildi. Listeyi yenileyin.'))
+      return next
     } catch (error) { notify(messageFor(error)); return false }
   }
 
@@ -2227,13 +2220,25 @@ function AuditQuestion({ item, value, onSave, onCloseFinding, disabled, notify }
               <span>Açık bulgu: {local.finding || 'Aksiyon ve tekrar kontrol bekleniyor'}</span>
               <input placeholder="Tamamlanan düzeltici faaliyet" value={local.action || ''} onChange={e => setLocal({ ...local, action: e.target.value })} />
               <input placeholder="Tekrar kontrol kanıtı / belge referansı (en az 3 karakter)" value={local.recheckEvidence || ''} onChange={e => setLocal({ ...local, recheckEvidence: e.target.value })} />
-              <button type="button" className="outline" onClick={async () => {
-                if ((local.action || '').trim().length < 3 || (local.recheckEvidence || '').trim().length < 3) { notify('Aksiyon ve tekrar kontrol kanıtı en az 3 karakter olmalıdır.'); return }
+              <label>Etkinlik kontrolü
+                <select disabled={saving||disabled} value={local.outcome||''} onChange={e=>setLocal({...local,outcome:e.target.value})}>
+                  <option value="">Sonucu seçin</option>
+                  <option value="failed">Etkisiz · Bulgu açık kalsın</option>
+                  <option value="passed">Etkili · Bulguyu kapat</option>
+                </select>
+              </label>
+              <button type="button" className="outline" disabled={saving||disabled||!local.outcome} onClick={async () => {
+                if ((local.action||'').trim().length<3||(local.recheckEvidence||'').trim().length<3){notify('Faaliyet ve kontrol kanıtı en az 3 karakter olmalıdır.');return}
                 setSaving(true)
-                try { if (await onCloseFinding(local)) setLocal({ ...local, findingStatus: 'closed' }) } finally { setSaving(false) }
-              }}>Tekrar kontrol başarılı · Bulguyu kapat</button>
+                try{const next=await onCloseFinding(local);if(next)setLocal(next)}finally{setSaving(false)}
+              }}>{local.outcome==='passed'?'Kontrolü kaydet ve bulguyu kapat':'Kontrolü kaydet'}</button>
             </div>
           )}
+          {local.findingStatus==='recheck_failed'&&<p role="status">Son kontrol etkisiz. Bulgu açık.</p>}
+          {!!local.checks?.length&&<details className="check-history"><summary>Etkinlik geçmişi ({local.checks.length})</summary>
+            {local.checks.map(c=><p key={c.id}><b>{c.event_type==='finding_closed'?'Etkili':'Etkisiz'}</b> · {new Date(c.occurred_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})} · {c.reviewer}
+              {c.action&&<span>Faaliyet · {c.action}</span>}<span>Kanıt · {c.evidence}</span></p>)}
+          </details>}
           {local.findingStatus === 'closed' && <span className="pill green">Bulgu kapatıldı</span>}
         </div>
       </div>
@@ -2254,20 +2259,12 @@ function ReportsPage({ institution, workspaceId, records, budgets, auditRuns, no
   const allowedMonths = getAllowedMonths(range, fiscalYear, monthIndex)
   const periodRecords = records.filter(item => allowedMonths.includes(item.month))
   const periodBudgets = budgets.filter(item => allowedMonths.includes(item.month))
-  const income = periodRecords.filter(item => item.kind === 'Gelir').reduce((sum, item) => sum + item.amount, 0)
-  const expense = periodRecords.filter(item => item.kind === 'Gider').reduce((sum, item) => sum + item.amount, 0)
-  const budgetTotal = periodBudgets.reduce((sum, item) => sum + item.amount, 0)
-  const balance = income - expense
+  const {income,expense,budgetTotal,balance,rows:comparison}=financialReport(periodRecords,periodBudgets)
   const hasData = periodRecords.length > 0
   const periodLabel = getPeriodHeading(range, fiscalYear, monthIndex)
 
   const handleFinanceBudgetPdf = () => {
-    const expenseNames = [...new Set([...periodBudgets.map(b => b.category), ...periodRecords.filter(r => r.kind === 'Gider').map(r => r.category)])]
-    const budgetRows = expenseNames.map(name => {
-      const planned = periodBudgets.filter(b => b.category === name).reduce((s, b) => s + b.amount, 0)
-      const actual = periodRecords.filter(r => r.kind === 'Gider' && r.category === name).reduce((s, r) => s + r.amount, 0)
-      return [name, `₺ ${planned.toLocaleString('tr-TR')}`, `₺ ${actual.toLocaleString('tr-TR')}`, `₺ ${(actual - planned).toLocaleString('tr-TR')}`, planned ? `%${((actual / planned) * 100).toFixed(1)}` : '-']
-    })
+    const budgetRows = budgetPrint(comparison)
     exportExecutivePdf({
       title: `Mali Rapor (Gelir-Gider ve Bütçe) — ${periodLabel}`,
       subtitle: `${range} mali performans ve bütçe-gerçekleşen raporu`,

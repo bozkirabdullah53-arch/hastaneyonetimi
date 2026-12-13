@@ -33,7 +33,8 @@ export function workflows(route,pool,transaction){
     const members=manager(req)?await rows(`select m.user_id,concat_ws(' ',u.first_name,u.surname) as name,u.email,l.staff_id
       from workspace_members m join users u on u.id=m.user_id left join operation_links l using(workspace_id,user_id)
       where m.workspace_id=$1 and u.status='approved' order by name`):[]
-    const findings=await rows(`select f.id,f.finding_text,f.source_question_id,r.department from findings f join audit_runs r on r.id=f.audit_run_id and r.workspace_id=f.workspace_id
+    const findings=await rows(`select f.id,f.finding_text,f.source_question_id,r.department,f.status,f.owner_label,
+      to_char(f.recheck_due_date,'YYYY-MM-DD') as recheck_due from findings f join audit_runs r on r.id=f.audit_run_id and r.workspace_id=f.workspace_id
       where f.workspace_id=$1 and f.status<>'closed' and r.archived_at is null`)
     const cases=await rows(`select c.*,f.finding_text,
       (select count(*)::int from operation_steps s where s.task_id=c.task_id and s.workspace_id=c.workspace_id and s.event in ('read','attend','respond')) as replies

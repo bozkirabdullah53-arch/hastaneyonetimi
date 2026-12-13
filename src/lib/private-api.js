@@ -82,6 +82,7 @@ export async function request(path, options = {}) {
 export const privateApiConfigured = configured
 
 export function messageFor(error) {
+  if(error.code==='open_corrective_actions')return 'Bu bulguyla ilgili tüm faaliyetler onaylanmadan bulgu kapatılamaz. Çalışma Alanı → DÖF takibi bölümünü kontrol edin.'
   if (!error) return 'İşlem tamamlanamadı.'
   if (error.code === 'invalid_authenticator_code') return 'Doğrulama kodu eşleşmedi. Bu ekrandaki QR koduna bağlı Google Authenticator kaydını kullanın ve telefonunuzun tarih/saatini otomatik olarak ayarlayın.'
   if (error.code === 'challenge_expired') return 'Giriş isteğinin süresi doldu. Yeniden giriş yapın; Authenticator kaydınız korunur.'

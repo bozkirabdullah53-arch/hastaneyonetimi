@@ -12,6 +12,10 @@ def handle(route):
     url=route.request.url
     if not url.startswith(origin+'/'):return route.abort()
     path=urlparse(url).path
+    if path.endswith('/recheck'):
+        body=route.request.post_data_json
+        success=body['recheckResult']=='passed'
+        return route.fulfill(json=dict(status='closed' if success else 'recheck_failed',check=dict(id=1+int(success),event_type='finding_closed' if success else 'recheck_failed',occurred_at='2026-08-15T09:00:00Z')))
     if path.startswith('/api/'):return route.fulfill(json=responses.get(path.split('/')[-1],{}))
     file=(root/(path.strip('/') or 'index.html')).resolve()
     if root not in file.parents or not file.is_file():return route.abort()
@@ -25,7 +29,8 @@ with sync_playwright() as p:
         page.route('**/*',handle)
         page.add_init_script("sessionStorage.setItem('hm_user',"+json.dumps(json.dumps(member))+");sessionStorage.setItem('hm_access_token','synthetic');localStorage.setItem('hm_install_dismissed','1')")
         page.set_default_timeout(4500)
-        responses['hub']['cases']=[]
+        responses['hub'].update(cases=[],findings=[])
+        responses['tasks']['tasks']=[task]
         responses['financial-records']['records']=[]
         responses['budgets']['budgets']=[]
         page.goto(origin)
@@ -38,7 +43,20 @@ with sync_playwright() as p:
             page.locator('.hub-form select').first.select_option('risk')
             page.locator('[name=probability]').wait_for()
             assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),width
-            print(width,'layout passed')
+            responses['hub']['findings']=[dict(id=ws,department='Test',finding_text='Açık bulgu',source_question_id='K1')]
+            responses['tasks']['tasks']=[task,dict(task,id='second',title='Düzeltme',overdue=False,status='done')]
+            responses['hub']['cases']=[dict(task_id=i,kind='quality',stage=stage,finding_id=ws,details=dict(cause='Eğitim eksikliği')) for i,stage in [(ws,'returned'),('second','approved')]]
+            page.get_by_text('DÖF takibi',exact=True).click()
+            page.get_by_text('1 / 2 faaliyet onaylandı',exact=False).wait_for()
+            page.get_by_label('Bulgu ara').fill('EĞİTİM')
+            page.get_by_label('Bulgu durumu').select_option('late')
+            assert page.locator('.quality-case').count()==1
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            page.get_by_text('Bu bulguya faaliyet ekle').click()
+            assert page.locator('[name=findingId]').input_value()==ws
+            responses['tasks']['tasks']=[task]
+            responses['hub'].update(cases=[],findings=[])
+            print(width,'quality and layout passed')
             page.evaluate("location.hash='/mali-analiz'")
             page.reload()
             page.get_by_text('Yıl sonu senaryosu',exact=True).wait_for()
@@ -87,6 +105,25 @@ with sync_playwright() as p:
             page.locator('input[accept*="csv"]').first.set_input_files(dict(name='local.csv',mimeType='text/csv',buffer='Tür;Kalem;Tutar;Dönem\\nGider;Elektrik;100;2026-12\\nGider;Elektrik;100;2026-12'.replace('\\n','\n').encode()))
             page.get_by_text('Önizlemeden çıkar',exact=True).click()
             page.get_by_text('1 geçerli satır',exact=False).wait_for()
+            question=next(q for q in json.loads(Path('src/audit-questions.json').read_text(encoding='utf8'))['questions'] if q.get('answerMeaning')!='finding-status')
+            run=dict(id=ws,source_id=question['sourceId'],status='open',department='Test',scope='Birim',fieldwork_date='2026-08-01')
+            responses['audits']=dict(runs=[run])
+            responses['details']=dict(run=run,answers=[dict(source_question_id=question['id'],answer='Hayır')],findings=[dict(id=ws,source_question_id=question['id'],finding_text='Kontrol',status='open',action_text='Eğitim')])
+            page.evaluate("location.hash='/denetimler'")
+            page.reload()
+            group=page.locator('.criterion-group').filter(has=page.get_by_label('Etkinlik kontrolü'))
+            group.locator('summary').first.click()
+            for outcome,proof in [('failed','Ref-A'),('passed','Ref-B')]:
+                page.get_by_placeholder('Tekrar kontrol kanıtı',exact=False).fill(proof)
+                page.get_by_label('Etkinlik kontrolü').select_option(outcome)
+                page.get_by_role('button',name='Kontrolü kaydet',exact=False).click()
+                if outcome=='failed':page.get_by_text('Son kontrol etkisiz.',exact=False).wait_for()
+            page.get_by_text('Bulgu kapatıldı',exact=True).first.wait_for()
+            page.get_by_text('Etkinlik geçmişi (2)').click()
+            for proof in ['Ref-A','Ref-B']:page.get_by_text('Kanıt · '+proof).wait_for()
+            assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            responses['audits']=dict(runs=[])
+            print(width,'effectiveness passed')
             assert not errors,errors
         except Exception:
             print(errors,page.locator('body').inner_text()[:450])

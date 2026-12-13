@@ -29,7 +29,53 @@ export function Timeline({base,id,version}){
     {data.data?.map((e,i)=><p key={i}><small>{new Date(e.recorded_at).toLocaleString('tr-TR')} · {e.name}</small><br/>{events[e.event]} · {e.event==='status'?status[e.note]:e.note}</p>)}</div>
 }
 
-function NewCase({hub,staff,save,busy,initial,previous}){
+function QualityBoard({findings,items,openRow,add,write,navigate,today}){
+  const [query,search]=useState('')
+  const [filter,select]=useState('')
+  const grouped=new Map()
+  for(const t of items){
+    if(t.kind!=='quality'||!t.finding_id)continue
+    if(!grouped.has(t.finding_id))grouped.set(t.finding_id,[])
+    grouped.get(t.finding_id).push(t)
+  }
+  const groups=findings.map(f=>{
+    const actions=grouped.get(f.id)||[]
+    const pending=actions.filter(t=>!['approved','archived'].includes(t.stage))
+    const late=pending.some(t=>t.overdue)||!!(f.recheck_due&&f.recheck_due<today)
+    const state=pending.length?'open':f.status==='recheck_failed'?'failed':actions.length?'ready':'empty'
+    return {f,actions,pending,late,state}
+  }).sort((a,b)=>Number(b.late)-Number(a.late)||(a.f.recheck_due||'9999').localeCompare(b.f.recheck_due||'9999'))
+  const labels={empty:'Faaliyet bekliyor',open:'Devam ediyor',ready:'Etkinlik kontrolü bekliyor',failed:'Son kontrol etkisiz'}
+  const visible=groups.filter(({f,actions,late,state})=>(!filter||(filter==='late'?late:filter===state))&&
+    [f.department,f.source_question_id,f.finding_text,f.owner_label,...actions.flatMap(t=>[t.title,t.staff_name,t.details?.cause])].join(' ').toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr')))
+  return <section className="quality-board" aria-label="DÖF takibi">
+    <h3>Açık bulgular ve düzeltici faaliyetler</h3>
+    <div className="hub-bar">
+      <input type="search" aria-label="Bulgu ara" value={query} onChange={e=>search(e.target.value)} placeholder="Bulgu, birim veya kök neden"/>
+      <select aria-label="Bulgu durumu" value={filter} onChange={e=>select(e.target.value)}>
+        <option value="">Tüm açık bulgular</option>{choices({...labels,late:'Gecikenler'})}
+      </select>
+      <small role="status">{visible.length} / {groups.length} bulgu</small>
+      <button onClick={()=>navigate('Denetim ve Kalite')}>Denetim ve Kalite’yi aç</button>
+    </div>
+    {!visible.length&&<p>{groups.length?'Arama veya filtreyle eşleşen bulgu yok.':'Açık bulgu yok.'}</p>}
+    {visible.map(({f,actions,pending,late,state})=><section className="quality-case" key={f.id}>
+      <small>{f.department} · {f.source_question_id} {late&&<b className="ops-danger"> · Gecikti</b>}</small>
+      <h4>{f.finding_text}</h4>
+      <div>{f.owner_label||'Sorumlu belirtilmedi'} · Tekrar kontrol {date(f.recheck_due)}</div>
+      <p><b>{labels[state]}</b> · {actions.length-pending.length} / {actions.length} faaliyet onaylandı</p>
+      {f.status==='recheck_failed'&&state==='open'&&<p>Son kontrol etkisiz. Yeni faaliyetler izleniyor.</p>}
+      {actions.length>0&&<progress aria-label="Onaylanan faaliyetler" value={actions.length-pending.length} max={actions.length}/>}
+      {actions.map(t=><button className="hub-row" key={t.id} onClick={()=>openRow(t)}>
+        <span><b>{t.title}</b><br/>{t.staff_name||'Atanmamış'} · {date(t.due)}<br/>Kök neden · {t.details?.cause||'Belirtilmedi'}</span>
+        <span>{stages[t.stage]} <ArrowRight size={14}/></span>
+      </button>)}
+      {write&&<button className="outline" onClick={()=>add(f.id)}>Bu bulguya faaliyet ekle</button>}
+    </section>)}
+  </section>
+}
+
+function NewCase({hub,staff,save,busy,initial,previous,findingId}){
   const [kind,choose]=useState(previous?.kind||initial||'quality')
   const eligible=staff.filter(s=>s.assignable)
   function submit(e){
@@ -42,7 +88,7 @@ function NewCase({hub,staff,save,busy,initial,previous}){
   return <form className="hub-form" onSubmit={submit}>
     <label>Kayıt türü<select value={kind} disabled={!!previous} onChange={e=>choose(e.target.value)}>{choices(Object.fromEntries(Object.entries(types).map(([k,v])=>[k,v[0]])))}</select></label>
     <label>Başlık<input name="title" defaultValue={previous?.title} required maxLength={160}/></label>
-    {kind==='quality'&&<label className="wide">Açık denetim bulgusu<select name="findingId" required><option value="">Bulgu seçin</option>{hub.findings.map(f=><option key={f.id} value={f.id}>{f.department} · {f.source_question_id} · {f.finding_text}</option>)}</select></label>}
+    {kind==='quality'&&<label className="wide">Açık denetim bulgusu<select name="findingId" defaultValue={findingId||""} required><option value="">Bulgu seçin</option>{hub.findings.map(f=><option key={f.id} value={f.id}>{f.department} · {f.source_question_id} · {f.finding_text}</option>)}</select></label>}
     {fields(kind).map(([k,l])=><label key={k}>{l}<input name={k} required maxLength={500} type={numbers.includes(k)?'number':'text'} step={kind==='risk'?1:'any'} min={kind==='risk'?1:k==='amount'?0:undefined} max={kind==='risk'?5:undefined}/></label>)}
     <label>Sorumlu<select name="staffId" required><option value="">Hesabı eşlenmiş personel seçin</option>{eligible.map(s=><option key={s.id} value={s.id}>{s.name} · {s.department}</option>)}</select></label>
     <label>Son tarih<input name="dueDate" type="date" required/></label>
@@ -55,7 +101,7 @@ function NewCase({hub,staff,save,busy,initial,previous}){
 export function Hub({ops,navigate,initial}){
   const source=useData(ops.base&&ops.base+'/hub')
   const list=useData(ops.base&&ops.base+'/tasks')
-  const [tab,select]=useState(initial==='quality'||initial?.length===36?'all':history.state?.hubTab||initial||'focus')
+  const [tab,select]=useState(initial?.length===36?'all':initial||history.state?.hubTab||'focus')
   const [kind,filter]=useState(initial==='quality'?'quality':history.state?.hubKind||'')
   const [form,create]=useState(null)
   const [q,search]=useState('')
@@ -69,11 +115,11 @@ export function Hub({ops,navigate,initial}){
   const {staff,tasks}=list.data
   const byId=new Map(hub.cases.map(c=>[c.task_id,c]))
   const items=tasks.map(t=>({...t,...byId.get(t.id)}))
-  const tabs={focus:'Öncelikler',mine:'Bana atananlar',review:'Onay merkezi',calendar:'Takvim',board:'Pano',all:'Kayıtlar',archive:'Arşiv',...(hub.manager?{links:'Hesap eşleme'}:{})}
+  const tabs={focus:'Öncelikler',quality:'DÖF takibi',mine:'Bana atananlar',review:'Onay merkezi',calendar:'Takvim',board:'Pano',all:'Kayıtlar',archive:'Arşiv',...(hub.manager?{links:'Hesap eşleme'}:{})}
   const today=day()
   const focus=t=>open(t)&&(hub.manager||t.mine||t.authored)
   const rows=items.filter(t=>!kind||kind===t.kind).filter(t=>({
-    board:t.stage!=='archived',focus:focus(t),mine:t.mine&&open(t),review:t.stage==='review',calendar:open(t)&&t.due,all:t.stage!=='archived'&&!(initial==='quality'&&kind==='quality'&&t.stage==='approved'),archive:t.stage==='archived'
+    board:t.stage!=='archived',focus:focus(t),mine:t.mine&&open(t),review:t.stage==='review',calendar:open(t)&&t.due,all:t.stage!=='archived',archive:t.stage==='archived'
   })[tab]).filter(t=>[t.title,t.staff_name,t.description,t.finding_text,t.id,...Object.values(t.details||{})].join(' ').toLocaleLowerCase('tr-TR').includes(q.toLocaleLowerCase('tr-TR')))
     .sort((a,b)=>(tab==='focus'?(Number(b.overdue)-Number(a.overdue)||Number(b.priority==='urgent')-Number(a.priority==='urgent')):0)||(a.due||'9999').localeCompare(b.due||'9999'))
   const t=items.find(x=>x.id===id)
@@ -97,7 +143,8 @@ export function Hub({ops,navigate,initial}){
     <div className="hub-bar">{Object.entries(tabs).map(([key,label])=><button key={key} aria-pressed={tab===key} onClick={()=>navigate('Çalışma Alanı',key==='focus'?'':key)}>{key==='calendar'&&<CalendarDays size={15}/>}{label}</button>)}
       {write&&<button className="primary" onClick={()=>{create(form?null:{});detail('')}}><Plus size={15}/>{form?'Vazgeç':'Yeni çalışma'}</button>}</div>
     {message&&<p role={message.error?'alert':'status'}>{message.text}</p>}
-    {form?<NewCase hub={hub} staff={staff} save={save} busy={busy} previous={form.previous} initial={kind}/>:
+    {form?<NewCase hub={hub} staff={staff} save={save} busy={busy} previous={form.previous} findingId={form.findingId} initial={kind}/>:
+    tab==='quality'?<QualityBoard findings={hub.findings} items={items} openRow={openRow} add={findingId=>create({findingId})} write={write} navigate={navigate} today={today}/>:
     tab==='links'&&hub.manager?<form className="hub-form" onSubmit={e=>{e.preventDefault();if(window.confirm('Bu kişinin açık görevleri seçilen hesaba iletilecek. Eşlemeyi onaylıyor musunuz?'))save('links',Object.fromEntries(new FormData(e.currentTarget)))}}>
       <label>Personel<select name="staffId" required><option value="">Personel seçin</option>{staff.filter(s=>!hub.members.some(m=>m.staff_id===s.id)).map(s=><option value={s.id} key={s.id}>{s.name} · {s.department} · {s.id.slice(0,8)}</option>)}</select></label>
       <label>Kurum üyesi<select name="userId" required><option value="">Hesap seçin</option>{hub.members.filter(m=>!m.staff_id).map(m=><option value={m.user_id} key={m.user_id}>{m.name} · {m.email}</option>)}</select></label>
@@ -109,7 +156,6 @@ export function Hub({ops,navigate,initial}){
         <small>{rows.length} kayıt · {rows.filter(x=>x.overdue).length} gecikti</small>
       </div>
       <div className={'hub-grid '+(t?'split':'')}><div>
-        {initial==='quality'&&kind==='quality'&&<p>Burada açık DÖF kayıtları listelenir. Eski bulgu metinlerini görmek için <button className="text-btn" onClick={()=>navigate('Denetim ve Kalite')}>Denetim ve Kalite’yi açın</button>.</p>}
         {!rows.length&&<p>Bu görünümde kayıt yok. Diğer çalışmalar için Kayıtlar sekmesini açın.</p>}
         {tab==='board'?<div className="hub-board">{[['Bekliyor',r=>r.status==='pending'&&!r.stage],['Çalışılıyor',r=>r.stage==='working'||r.status==='active'],['Engel ve iade',r=>r.status==='blocked'||r.stage==='returned'],['Onay',r=>r.stage==='review'],['Tamamlandı',r=>r.status==='done'],['İptal',r=>r.status==='cancelled']].map(([label,match])=><div key={label}><h4>{label} · {rows.filter(match).length}</h4>{rows.filter(match).map(r=><button key={r.id} aria-pressed={id===r.id} onClick={()=>openRow(r)}>{r.title} · {date(r.due)}</button>)}</div>)}</div>:rows.map((r,i)=><React.Fragment key={r.id}>
           {tab==='calendar'&&r.due!==rows[i-1]?.due&&<h4>{date(r.due)}</h4>}
@@ -118,7 +164,7 @@ export function Hub({ops,navigate,initial}){
             <span>{stages[r.stage]||status[r.status]}<br/><small className={r.overdue?'ops-danger':''}>{r.overdue?'Gecikti · ':r.due===today?'Bugün · ':''}{date(r.due)}</small></span><ArrowRight size={15}/>
           </button></React.Fragment>)}
       </div>
-      {t&&<article key={id}><button className="text-btn" onClick={()=>navigate('Çalışma Alanı','all')}>Ayrıntıyı kapat</button><h3>{t.title}</h3>
+      {t&&<article key={id}><button className="text-btn" onClick={()=>navigate('Çalışma Alanı',t.kind==='quality'?'quality':'all')}>Ayrıntıyı kapat</button><h3>{t.title}</h3>
         <p>{t.staff_name} · {date(t.due)} · {stages[t.stage]||status[t.status]}</p><p>{t.description}</p>
         {t.finding_text&&<p>Bulgu · {t.finding_text}</p>}
         {t.kind&&fields(t.kind).map(([k,l])=><p key={k}>{l} · {k==='amount'?cash(t.details[k]):t.details[k]}</p>)}

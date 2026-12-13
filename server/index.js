@@ -931,7 +931,13 @@ await app.register(async api => {
         "select id,source_question_id,answer_id,finding_text,evidence_reference,owner_label,to_char(due_date,'YYYY-MM-DD') as due_date,status,action_text,action_evidence_reference,to_char(recheck_due_date,'YYYY-MM-DD') as recheck_due_date,rechecked_by_label,recheck_result,recheck_evidence_reference,closed_at,created_at from findings where audit_run_id=$1 and workspace_id=$2 order by created_at desc",
         [req.params.runId, req.workspace.id]
       )
-      return { run: run.rows[0], answers: answers.rows, findings: findings.rows }
+      const checks=await pool.query(`select e.id,e.occurred_at,e.event_type,e.details->>'findingId' as finding_id,
+        e.details->>'evidence' as evidence,e.details->>'action' as action,
+        concat_ws(' ',u.first_name,u.surname) as reviewer
+        from audit_events e join users u on u.id=e.actor_id
+        where e.workspace_id=$1 and e.audit_run_id=$2 and e.event_type in ('finding_closed','recheck_failed')
+        order by e.id desc`,[req.workspace.id,req.params.runId])
+      return { run: run.rows[0], answers: answers.rows, findings: findings.rows, checks:checks.rows }
     })
   )
 
@@ -1043,8 +1049,8 @@ await app.register(async api => {
           (await client.query("select 1 from operation_cases where workspace_id=$1 and finding_id=$2 and stage not in ('approved','archived') limit 1",[req.workspace.id,finding.id])).rowCount)
           return res.code(409).send({error:'open_corrective_actions'})
         await client.query('update findings set action_text=$1,recheck_evidence_reference=$2,rechecked_by_label=$3,recheck_result=$4,status=$5,closed_at=case when $6 then now() else null end,closed_by=case when $6 then $7::uuid else null end where id=$8', [req.body.actionText.trim(), req.body.recheckEvidenceReference.trim(), req.body.recheckedByLabel.trim(), req.body.recheckResult, passed ? 'closed' : 'recheck_failed', passed, req.auth.sub, finding.id])
-        await client.query('insert into audit_events(workspace_id,audit_run_id,actor_id,event_type,details) values($1,$2,$3,$4,$5)', [req.workspace.id, finding.audit_run_id, req.auth.sub, passed ? 'finding_closed' : 'recheck_failed', JSON.stringify({ findingId: finding.id, evidence: req.body.recheckEvidenceReference.trim() })])
-        return { ok: true, status: passed ? 'closed' : 'recheck_failed' }
+        const logged=await client.query('insert into audit_events(workspace_id,audit_run_id,actor_id,event_type,details) values($1,$2,$3,$4,$5) returning id,occurred_at,event_type', [req.workspace.id, finding.audit_run_id, req.auth.sub, passed ? 'finding_closed' : 'recheck_failed', JSON.stringify({ findingId: finding.id, action:req.body.actionText.trim(), evidence: req.body.recheckEvidenceReference.trim() })])
+        return { ok: true, status: passed ? 'closed' : 'recheck_failed', check:logged.rows[0] }
       })
     }, { write: true })
   )
