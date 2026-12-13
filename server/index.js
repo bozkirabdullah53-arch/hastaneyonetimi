@@ -595,7 +595,11 @@ await app.register(async api => {
   api.get('/workspaces/:workspaceId/personnel/:staffId/assignments', { preHandler: authenticate }, (request, reply) =>
     withWorkspace(request, reply, async req => {
       if (!['owner', 'hospital_director'].includes(req.workspace.role)) return reply.code(403).send({ error: 'director_permission_required' })
-      return (await pool.query('select id,assignment_key,assignment_label,assigned_at from institution_staff_assignments where workspace_id=$1 and staff_id=$2 and revoked_at is null order by assignment_label', [req.workspace.id, request.params.staffId])).rows
+      reply.header('Cache-Control','no-store')
+      return (await pool.query(`select id,assignment_key,assignment_label,assigned_at,revoked_at
+        from institution_staff_assignments where workspace_id=$1 and staff_id=$2
+        and (revoked_at is null or $3::boolean) order by revoked_at desc nulls first,assignment_label`,
+        [req.workspace.id,request.params.staffId,req.query.history==='1'])).rows
     })
   )
 
@@ -607,10 +611,30 @@ await app.register(async api => {
       const label = String(request.body?.assignmentLabel || '').trim()
       if (!/^[a-z0-9_-]{2,40}$/.test(key) || label.length < 2 || label.length > 100) return reply.code(400).send({ error: 'invalid_assignment' })
       requireUuid(request.params.staffId,'staff_id')
-      if (!(await pool.query('select 1 from institution_staff where id=$1 and workspace_id=$2',[request.params.staffId,req.workspace.id])).rowCount)
-        return reply.code(404).send({error:'staff_not_found'})
-      const result = await pool.query('insert into institution_staff_assignments(staff_id,workspace_id,assignment_key,assignment_label,assigned_by) values($1,$2,$3,$4,$5) on conflict(staff_id,assignment_key) do update set assignment_label=excluded.assignment_label,assigned_by=excluded.assigned_by,assigned_at=now(),revoked_at=null returning id,assignment_key,assignment_label,assigned_at', [request.params.staffId,req.workspace.id,key,label,request.auth.sub])
-      return reply.code(201).send(result.rows[0])
+      const db=await pool.connect()
+      const ids=[request.params.staffId,req.workspace.id]
+      try{
+        await db.query('begin')
+        if(!(await db.query('select id from institution_staff where id=$1 and workspace_id=$2 for update',ids)).rowCount){
+          await db.query('rollback')
+          return reply.code(404).send({error:'staff_not_found'})
+        }
+        // A revoked assignment is immutable. Keep a distinct key for every new tenure.
+        const previous=await db.query(`select id,assignment_key,assignment_label,assigned_at,revoked_at
+          from institution_staff_assignments where staff_id=$1 and workspace_id=$2
+          and (assignment_key=$3 or starts_with(assignment_key,$3||':'))`,[...ids,key])
+        const current=previous.rows.find(row=>!row.revoked_at)
+        if(current){
+          await db.query('commit')
+          if(current.assignment_label!==label)return reply.code(409).send({error:'assignment_changed'})
+          return reply.code(201).send(current)
+        }
+        const uniqueKey=previous.rowCount?key+':'+randomBytes(8).toString('hex'):key
+        const result=await db.query(`insert into institution_staff_assignments(staff_id,workspace_id,assignment_key,assignment_label,assigned_by)
+          values($1,$2,$3,$4,$5) returning id,assignment_key,assignment_label,assigned_at`,[...ids,uniqueKey,label,req.auth.sub])
+        await db.query('commit')
+        return reply.code(201).send(result.rows[0])
+      }catch(e){await db.query('rollback');throw e}finally{db.release()}
     })
   )
 

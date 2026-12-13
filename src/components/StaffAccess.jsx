@@ -22,6 +22,9 @@ export function AccessDialog({workspaceId,person,duties,setDuties,close}){
     request(path).then(data=>{
       if(!active)return
       setAccount(data)
+      if(data.assignment_id&&!duties.some(d=>d.id===data.assignment_id)){
+        choose('');allow([]);setActions([]);return
+      }
       setActions(data.task_actions||[])
       choose(data.assignment_id|| (duties.length===1?duties[0].id:''))
       allow(data.permissions||[])

@@ -146,7 +146,7 @@ export async function listWorkspaces() { return request('/workspaces') }
 export async function listPersonnel(workspaceId) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel`) }
 export async function addPersonnel(workspaceId, data) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel`, { method: 'POST', body: data }) }
 export async function addPersonnelBulk(workspaceId, rows) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/bulk`, { method: 'POST', body: { rows } }) }
-export async function listStaffAssignments(workspaceId, staffId) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/assignments`) }
+export async function listStaffAssignments(workspaceId, staffId, history=false) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/assignments`+(history?'?history=1':'')) }
 export async function assignStaffDuty(workspaceId, staffId, assignmentKey, assignmentLabel) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/assignments`, { method: 'POST', body: { assignmentKey, assignmentLabel } }) }
 export async function importStaff(workspaceId, rows) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/staff/import`, { method: 'POST', body: { rows } }) }
 export async function listStaff(workspaceId) { return listPersonnel(workspaceId) }
@@ -226,3 +226,7 @@ export async function reviewMembershipRequest(userId, decision, note = '') {
   return request(`/admin/membership-requests/${encodeURIComponent(userId)}/review`, { method: 'POST', body: { decision, note } })
 }
 export async function closeRequestStream() { /* reserved */ }
+
+export function revokeStaffDuty(workspaceId,staffId,id){
+  return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/assignments/${encodeURIComponent(id)}/revoke`,{method:'POST',body:{}})
+}

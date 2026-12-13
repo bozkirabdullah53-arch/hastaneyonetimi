@@ -26,6 +26,35 @@ export function staffRoutes(api,{pool,authenticate,withWorkspace,requireUuid,ran
     reply.header('Cache-Control','no-store')
     return handler(req,reply)
   })
+  api.post('/workspaces/:workspaceId/personnel/:staffId/assignments/:assignmentId/revoke',
+    {preHandler:authenticate},manager(async(req,reply)=>{
+      const {staffId,assignmentId}=req.params
+      requireUuid(assignmentId,'assignment_id')
+      const args=[req.workspace.id,staffId,assignmentId]
+      const db=await pool.connect()
+      try{
+        await db.query('begin')
+        await db.query('select id from institution_staff where workspace_id=$1 and id=$2 for update',args.slice(0,2))
+        const duty=await db.query(`update institution_staff_assignments set revoked_at=now()
+          where workspace_id=$1 and staff_id=$2 and id=$3 and revoked_at is null
+          returning id,revoked_at`,args)
+        if(!duty.rowCount){
+          await db.query('rollback')
+          return reply.code(409).send({error:'assignment_changed'})
+        }
+        const account=await db.query(`update operation_staff_access set disabled=true,
+          generation=generation+1,revision=revision+1,updated_at=now(),managed_by=$4
+          where workspace_id=$1 and staff_id=$2 and assignment_id=$3 and not disabled returning user_id`,
+          [...args,req.auth.sub])
+        if(account.rowCount){
+          const uid=[account.rows[0].user_id]
+          await db.query('update refresh_sessions set revoked_at=now() where user_id=$1 and revoked_at is null',uid)
+          await db.query('delete from auth_challenges where user_id=$1',uid)
+        }
+        await db.query('commit')
+        return {...duty.rows[0],accessClosed:!!account.rowCount}
+      }catch(e){await db.query('rollback');throw e}finally{db.release()}
+    }))
   api.get(managerPath,{preHandler:authenticate},manager(async req=>{
     const result=await pool.query(`select a.assignment_id,a.task_actions,a.permissions,a.disabled,a.revision,u.email as username
       from operation_staff_access a join users u on u.id=a.user_id where a.workspace_id=$1 and a.staff_id=$2`,

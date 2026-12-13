@@ -20,3 +20,8 @@
 .inline-duty,.task-actions form{display:grid;gap:10px;width:100%;min-width:0}
 .inline-duty input,.task-actions textarea{width:100%;padding:12px;font-size:16px;border:1px solid var(--border);border-radius:10px;background:var(--bg-subtle);color:inherit}
 .staff-tasks .staff-line .task-actions{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}
+
+.duty-entry{width:100%;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.duty-entry .text-btn{color:#bd412e;min-height:44px}
+.duty-history{width:100%;padding:12px 0;overflow-wrap:anywhere}
+.duty-history summary{font-weight:600;cursor:pointer}

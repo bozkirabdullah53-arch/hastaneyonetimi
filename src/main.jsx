@@ -32,7 +32,7 @@ import {
   getApiSession, getAuditDetails, importFinancialRecords, insertFinancialRecord, listAdminUserLogins, listAdminUsers, listAudits, listBudgets,
   listFinancialRecords, listWorkspaces, logout as apiLogout,
   messageFor, recheckFinding, saveAuditAnswer, setAdminUserStatus, subscribeApiSession, updateFinancialRecord,
-  updateWorkspace, voidFinancialRecord, listPersonnel, addPersonnel, addPersonnelBulk, listStaffAssignments, assignStaffDuty,
+  updateWorkspace, voidFinancialRecord, listPersonnel, addPersonnel, addPersonnelBulk, listStaffAssignments, assignStaffDuty, revokeStaffDuty,
 } from './lib/private-api'
 
 const AuthGate = lazy(() => import('./components/AuthGate').then(m => ({ default: m.AuthGate })))
@@ -1053,7 +1053,7 @@ function AppShell({ session, onSignOut, isAdmin = false, totalUsersCount = 0, on
             />
           )}
           {active === 'Personel' && canManageStaff && (
-            <StaffPage workspaceId={workspaceId} staff={staff} setStaff={setStaff} notify={notify} />
+            <StaffPage key={workspaceId} workspaceId={workspaceId} staff={staff} setStaff={setStaff} notify={notify} />
           )}
         </div>
       </main>
@@ -2486,6 +2486,9 @@ function StaffPage({ workspaceId, staff, setStaff, notify }) {
   const [busy, setBusy] = useState(false)
   const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null)
+  const [ended,setEnded]=useState([])
+  const [ending,setEnding]=useState(null)
+  const [loaded,setLoaded]=useState(false)
   const [assignments, setAssignments] = useState([])
   const [dutyOpen, setDutyOpen] = useState(false)
   const [passwordOpen, setPasswordOpen] = useState(false)
@@ -2550,14 +2553,30 @@ function StaffPage({ workspaceId, staff, setStaff, notify }) {
   const [adding,setAdding]=useState(false)
   const [missingUnit,setMissingUnit] = useState(false)
   const visibleStaff = staff.filter(row => !missingUnit || !row.department).filter(row => `${row.first_name} ${row.surname} ${row.title || ''} ${row.department || ''} ${row.employee_code || ''}`.toLocaleLowerCase('tr-TR').includes(query.toLocaleLowerCase('tr-TR')))
-  const selectStaff = row => { setDuty({key:'mutemet',label:'Mutemet'}); setAssignments([]); setSelected(row) }
+  const selectStaff = row => { setDuty({key:'mutemet',label:'Mutemet'}); setLoaded(false); setEnded([]); setEnding(null); setAssignments([]); setSelected(row) }
   useEffect(()=>{
     if(!selected)return
     let active=true
-    listStaffAssignments(workspaceId,selected.id).then(items=>{if(active)setAssignments(prev=>[...items,...prev.filter(row=>!items.some(item=>item.id===row.id))])})
-      .catch(()=>{if(active)notify('Görev listesi alınamadı.')})
+    listStaffAssignments(workspaceId,selected.id,true).then(items=>{
+      if(!active)return
+      setAssignments(items.filter(row=>!row.revoked_at))
+      setEnded(items.filter(row=>row.revoked_at))
+      setLoaded(true)
+    }).catch(()=>{if(active)notify('Görev listesi alınamadı. Kartı yeniden açın.')})
     return ()=>{active=false}
-  },[workspaceId,selected,dutyOpen])
+  },[workspaceId,selected])
+  async function endDuty(){
+    if(busy||!ending||!selected)return
+    setBusy(true)
+    try{
+      const result=await revokeStaffDuty(workspaceId,selected.id,ending.id)
+      setAssignments(rows=>rows.filter(row=>row.id!==ending.id))
+      setEnded(rows=>[{...ending,revoked_at:result.revoked_at},...rows])
+      notify(result.accessClosed?'Görevlendirme kaldırıldı ve bağlı erişim kapatıldı.':'Görevlendirme kaldırıldı.')
+    }catch(error){
+      notify(error.status===409?'Görevlendirme değişmiş. Kartı yeniden açın.':messageFor(error))
+    }finally{setBusy(false);setEnding(null)}
+  }
   const saveDuty = async event => { event.preventDefault(); setBusy(true); try { const item = await assignStaffDuty(workspaceId, selected.id, duty.key, duty.label); setAssignments(prev => [...prev.filter(x => x.assignment_key !== item.assignment_key), item]); setDutyOpen(false); notify('Görev ataması kaydedildi.') } catch (error) { notify(messageFor(error)) } finally { setBusy(false) } }
 
   return <div className="page-content staff-page">
@@ -2565,8 +2584,21 @@ function StaffPage({ workspaceId, staff, setStaff, notify }) {
     <div className="staff-kpis"><div><span>Toplam personel</span><strong>{staff.length}</strong><small>Kurum kadrosu</small></div><div><span>Birim veya unvanı kayıtlı</span><strong>{staff.filter(x => x.title || x.department).length}</strong><small>Personel profilleri</small></div><div><span>Farklı birim</span><strong>{new Set(staff.map(x=>x.department).filter(Boolean)).size}</strong><small>Kayıtlı birimler</small></div><div><span>Birim bilgisi eksik</span><strong>{staff.filter(x=>!x.department).length}</strong><small>Tamamlanacak profiller</small></div></div>
     <div className="staff-grid"><section className="staff-directory panel"><div className="staff-toolbar"><div><p className="eyebrow">PERSONEL DİZİNİ</p><h2>{visibleStaff.length} kayıt görüntüleniyor</h2></div><button className="unit-filter" aria-pressed={missingUnit} onClick={()=>setMissingUnit(!missingUnit)}>Birimi eksik · {staff.filter(x=>!x.department).length}</button><div className="staff-search"><Search size={16} /><input type="search" aria-label="Personel ara" value={query} onChange={e => setQuery(e.target.value)} placeholder="Ad, birim veya sicil no ara" /></div></div><div className="staff-table"><div className="staff-row staff-row-head"><span>Personel</span><span>Görev / Birim</span><span>İletişim</span><span>Durum</span></div>{visibleStaff.map(row => <button className={`staff-row ${selected?.id === row.id ? 'is-selected' : ''}`} key={row.id} onClick={() => selectStaff(row)}><span className="staff-name"><i>{`${row.first_name?.[0] || ''}${row.surname?.[0] || ''}`}</i><b>{row.first_name} {row.surname}<small>{row.employee_code || 'Sicil no girilmedi'}</small></b></span><span><b>{row.title || 'Görev tanımlanmadı'}</b><small>{row.department || 'Birim belirtilmedi'}</small></span><span><b>{row.email || 'E-posta yok'}</b><small>{row.phone || 'Telefon yok'}</small></span><span><em className="status-pill">Aktif</em></span></button>)}{!visibleStaff.length && <div className="staff-empty"><Users size={28} /><b>Personel bulunamadı</b><span>Arama kriterinizi değiştirin veya yeni kayıt ekleyin.</span></div>}</div></section>{adding&&<div className="modal-backdrop staff-drawer"><aside className="staff-side" role="dialog" aria-modal="true" aria-label="Personel ekle" onKeyDown={e=>{if(e.key==='Escape'&&!busy)setAdding(false)}}><section className="panel staff-add"><div className="panel-head"><div><p className="eyebrow">HIZLI KAYIT</p><h2>Personel ekle</h2></div><button type="button" className="icon-btn" aria-label="Kapat" disabled={busy} onClick={()=>setAdding(false)}><X size={18}/></button></div><form onSubmit={addSingle}><div className="two-fields"><label>Ad<input autoFocus value={single.firstName} onChange={e => setSingle({ ...single, firstName: e.target.value })} required /></label><label>Soyad<input value={single.surname} onChange={e => setSingle({ ...single, surname: e.target.value })} required /></label></div><label>E-posta<input type="email" value={single.email} onChange={e => setSingle({ ...single, email: e.target.value })} /></label><div className="two-fields"><label>Ünvan<input value={single.title} onChange={e => setSingle({ ...single, title: e.target.value })} /></label><label>Birim<input value={single.department} onChange={e => setSingle({ ...single, department: e.target.value })} /></label></div><button className="primary full-width" disabled={busy}><Plus size={15} /> Personeli kaydet</button></form></section><section className="panel staff-bulk"><FileSpreadsheet size={22} /><div><b>Toplu personel aktarımı</b><p>Excel şablonunu indirin, doldurun ve tek işlemde yükleyin.</p></div><button className="outline full-width" onClick={downloadTemplate}>Excel şablonunu indir</button></section></aside></div>}</div>
     {preview.length > 0 && <section className="panel staff-preview"><div className="panel-head"><div><p className="eyebrow">AKTARIM ÖNİZLEMESİ</p><h2>{preview.length} kayıt hazır</h2></div><button className="primary" disabled={busy} onClick={upload}>{busy ? 'Kaydediliyor…' : 'Aktarımı onayla'}</button></div><div className="table-wrap"><table><thead><tr><th>Ad Soyad</th><th>Ünvan</th><th>Birim</th><th>E-posta</th><th>Sicil No</th></tr></thead><tbody>{preview.slice(0, 20).map((row, i) => <tr key={i}><td>{row.firstName} {row.surname}</td><td>{row.title || '-'}</td><td>{row.department || '-'}</td><td>{row.email || '-'}</td><td>{row.employeeCode || '-'}</td></tr>)}</tbody></table></div></section>}
-    {selected && !passwordOpen && !dutyOpen && <div className="modal-backdrop"><section className="staff-detail-modal"><button className="modal-close" onClick={() => setSelected(null)}><X size={18} /></button><div className="staff-detail-head"><i>{`${selected.first_name?.[0] || ''}${selected.surname?.[0] || ''}`}</i><div><p className="eyebrow">PERSONEL DETAYI</p><h2>{selected.first_name} {selected.surname}</h2><span>{selected.title || 'Görev tanımlanmadı'} · {selected.department || 'Birim belirtilmedi'}</span></div></div><div className="duty-list"><p className="eyebrow">ATANAN GÖREVLER</p>{assignments.length ? assignments.map(item => <span key={item.id} className="duty-chip">{item.assignment_label}</span>) : <small>Bu personele henüz görev atanmadı.</small>}</div><div className="detail-actions"><button className="primary" onClick={() => setDutyOpen(true)}><ShieldCheck size={15} /> Görev ata</button><button className="outline" onClick={() => setPasswordOpen(true)}><Lock size={15} /> Personel hesabı</button></div></section></div>}
+    {selected && !passwordOpen && !dutyOpen && !ending && <div className="modal-backdrop"><section className="staff-detail-modal"><button className="modal-close" onClick={() => setSelected(null)}><X size={18} /></button><div className="staff-detail-head"><i>{`${selected.first_name?.[0] || ''}${selected.surname?.[0] || ''}`}</i><div><p className="eyebrow">PERSONEL DETAYI</p><h2>{selected.first_name} {selected.surname}</h2><span>{selected.title || 'Görev tanımlanmadı'} · {selected.department || 'Birim belirtilmedi'}</span></div></div><div className="duty-list"><p className="eyebrow">ATANAN GÖREVLER</p>{!loaded?<small>Görevlendirmeler bekleniyor…</small>:assignments.length ? assignments.map(item =>
+        <div key={item.id} className="duty-entry"><span className="duty-chip">{item.assignment_label}</span>
+          <button className="text-btn" disabled={busy} onClick={()=>setEnding(item)} aria-label={item.assignment_label+' görevlendirmesini kaldır'}>Görevlendirmeyi kaldır</button>
+        </div>) : <small>Aktif görevlendirme yok.</small>}
+      {ended.length>0&&<details className="duty-history"><summary>Geçmiş görevlendirmeler ({ended.length})</summary>
+        {ended.map(item=><p key={item.id}><b>{item.assignment_label}</b> · {[item.assigned_at,item.revoked_at].map(v=>new Date(v).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'short',timeStyle:'short'})).join(' – ')}</p>)}
+      </details>}</div><div className="detail-actions"><button className="primary" disabled={!loaded||busy} onClick={() => setDutyOpen(true)}><ShieldCheck size={15} /> Görev ata</button><button className="outline" disabled={!loaded||busy} onClick={() => setPasswordOpen(true)}><Lock size={15} /> Personel hesabı</button></div></section></div>}
     {dutyOpen && <div className="modal-backdrop"><section className="setup-modal"><button className="modal-close" onClick={() => setDutyOpen(false)}><X size={18} /></button><p className="eyebrow">YETKİLENDİRME</p><h2>Görev ata</h2><form onSubmit={saveDuty}><label>Görev<select value={duty.key} onChange={e => setDuty({ key: e.target.value, label: e.target.value==='custom'?'':e.target.options[e.target.selectedIndex].text })}><option value="mutemet">Mutemet</option><option value="quality">Toplam Kalite</option><option value="accrual">Tahakkuk</option><option value="income">Gelir Tahakkuk</option><option value="inventory">Ayniyat</option><option value="custom">Diğer görev</option></select></label>{duty.key==='custom'&&<label>Görev tanımı<input value={duty.label} onChange={e=>setDuty({...duty,label:e.target.value})} minLength={2} maxLength={100} required/></label>}<button className="primary setup-save" disabled={busy}>Görevi kaydet</button></form></section></div>}
+    {ending&&selected&&<div className="modal-backdrop"><section role="alertdialog" aria-modal="true" aria-labelledby="end-title" className="staff-detail-modal access-card">
+      <h2 id="end-title">Görevlendirme kaldırılsın mı?</h2>
+      <p><b>{selected.first_name} {selected.surname}</b> · {ending.assignment_label}</p>
+      <p>Bu göreve bağlı personel hesabı varsa erişimi kapanır ve oturumları sonlandırılır. Diğer görevlendirmeler, personel kaydı, işler ve işlem geçmişi korunur.</p>
+      <div className="detail-actions"><button autoFocus className="outline" disabled={busy} onClick={()=>setEnding(null)}>Vazgeç</button>
+      <button className="primary" disabled={busy} onClick={endDuty}>Görevlendirmeyi kaldır</button></div>
+    </section></div>}
     {passwordOpen && selected && <AccessDialog workspaceId={workspaceId} person={selected} duties={assignments} setDuties={setAssignments} close={()=>setPasswordOpen(false)}/>}
   </div>
 }
