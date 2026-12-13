@@ -12,18 +12,26 @@ def handle(route):
     url=route.request.url
     if not url.startswith(origin+'/'):return route.abort()
     path=urlparse(url).path
+    if path.endswith('/access') and route.request.method=='GET':
+        return route.fulfill(json=dict(actionKeys=['comment','active','blocked','done']))
     if route.request.method=='POST':
+        if path.endswith('/action'):
+            assert route.request.post_data_json['event']=='active'
+            task['status']='active'
+            return route.fulfill(json=dict(ok=True))
         if path.endswith('/assignments'):
-            responses['assignments']=[dict(id=ws,assignment_label='Mutemet',assignment_key='mutemet')]
+            responses['assignments']=[dict(id=ws,assignment_label=route.request.post_data_json['assignmentLabel'],assignment_key='custom')]
             return route.fulfill(json=responses['assignments'][0])
         if path.endswith('/access'):
             assert route.request.post_data_json['permissions']==['tasks']
+            assert route.request.post_data_json['taskActions']==['active']
+            assert route.request.post_data_json['assignmentId']==ws
             return route.fulfill(json=dict(username='p-1234567890ab',password='sample-only-test',revision=1))
         if path.endswith('/seen'):
             task['seen']=True
             return route.fulfill(json=dict(ok=True))
         if path.endswith('/password'):
-            responses['home'].update(change=False,canMark=True,tasks=[task,dict(task,id='second',title='Arşiv',status='done',seen=True)])
+            responses['home'].update(change=False,canMark=True,taskActions=['active'],tasks=[task,dict(task,id='second',title='Arşiv',status='done',seen=True)])
             return route.fulfill(json=dict(ok=True))
     if path.startswith('/api/'):return route.fulfill(json=responses.get(path.split('/')[-1],{}))
     file=(root/(path.strip('/') or 'index.html')).resolve()
@@ -32,7 +40,7 @@ def handle(route):
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True,args=['--disable-background-networking'])
     for width in [1440,390]:
-        task['seen']=False
+        task.update(seen=False,status='pending',simple=True)
         responses.update(me=member,personnel=[dict(id=ws,first_name='Deneme',surname='Personel')],assignments=[],home=dict(institution='Test',duty='Mutemet',change=True))
         page=browser.new_page(viewport=dict(width=width,height=880),service_workers='block')
         errors=[]
@@ -84,16 +92,23 @@ with sync_playwright() as p:
         if width==390:page.locator('.menu-toggle').click()
         page.locator('nav .nav-item').filter(has_text='Personel').first.click()
         page.locator('button.staff-row').first.click()
-        page.get_by_text('Görev ata',exact=True).first.click()
-        page.locator('.setup-modal select').select_option('custom')
-        page.get_by_label('Görev tanımı').fill('Birim sorumlusu')
-        page.get_by_text('Görevi kaydet').click()
-        page.locator('.duty-chip').wait_for()
+        if width==1440:
+            page.get_by_text('Görev ata',exact=True).first.click()
+            page.locator('.setup-modal select').select_option('custom')
+            page.get_by_label('Görev tanımı').fill('Birim sorumlusu')
+            page.get_by_text('Görevi kaydet').click()
+            page.locator('.duty-chip').wait_for()
         page.get_by_text('Personel hesabı',exact=True).first.click()
         create=page.get_by_text('Kullanıcı adı ve parola oluştur')
         create.wait_for()
         assert create.is_disabled()
         page.get_by_label('Kendisine atanan işler').check()
+        if width==390:
+            assert create.is_disabled()
+            page.get_by_label('Yeni görev tanımı').fill('Birim sorumlusu')
+            page.get_by_text('Görevi kaydet ve seç').click()
+            page.locator('.access-card select').wait_for()
+        page.get_by_label('İşe başla',exact=True).check()
         create.click()
         page.get_by_text('p-1234567890ab').wait_for()
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
@@ -116,6 +131,11 @@ with sync_playwright() as p:
         page.get_by_text('Okunmamış (0)').wait_for()
         page.get_by_text('Filtreleri temizle').click()
         page.locator('.staff-line').filter(has_text='Kontrol işi').get_by_text('Okundu').wait_for()
+        assert not page.get_by_text('Tamamla',exact=True).count()
+        page.get_by_text('İşe başla',exact=True).click()
+        page.get_by_label('İşlem notu').fill('Kontrol başladı')
+        page.get_by_text('İşe başla · Onayla').click()
+        page.get_by_text('İşlem kaydedildi.').wait_for()
         assert not page.locator('.sidebar').count() and not page.get_by_text('Bütçe özeti').count()
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
         assert not errors,errors

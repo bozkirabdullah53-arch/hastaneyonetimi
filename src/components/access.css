@@ -16,3 +16,7 @@
 .staff-tasks .staff-line div{flex:1 1 190px;min-width:0}
 .staff-tasks small{display:block;margin-top:6px}
 .staff-tasks [role=status]{font-size:.9rem}
+
+.inline-duty,.task-actions form{display:grid;gap:10px;width:100%;min-width:0}
+.inline-duty input,.task-actions textarea{width:100%;padding:12px;font-size:16px;border:1px solid var(--border);border-radius:10px;background:var(--bg-subtle);color:inherit}
+.staff-tasks .staff-line .task-actions{display:flex;flex-wrap:wrap;gap:8px;flex-basis:100%}

@@ -1,1 +1,7 @@
-{"builtAt": "2026-12-13T05:19:16.855232+00:00", "baseCommit": "62fb3a84af004a8365773d41aae752c8ef70a8b3", "apiReleaseId": "20261213-staff-v1", "apiBaseSourceSha256": "0ad836ccc5ae1f96c2260d30ceb8f037f315b45ee7e6068be8f28316bb713ae2", "releaseId": "20261213-cockpit-v5", "sourceSha256": "940ed9474495293480e7caf0af63ac099a6aa9168ce3f1f4968af57cf51a8564", "sourceScope": "cockpit daily financial warnings UI delta", "previousSourceSha256": "16ffff2f3dabc108116df37e3372d36cbf800b152f6453613d6f20ce4a76714c"}
+{
+  "releaseId": "20261213-actions-v6",
+  "sourceSha256": "3d63e99bd3ae233555131ac895f33b405744c4d0a14294983496caa34546ed99",
+  "sourceTreeSha256": "3d63e99bd3ae233555131ac895f33b405744c4d0a14294983496caa34546ed99",
+  "builtAt": "2026-12-13T09:58:33.983Z",
+  "baseCommit": "25159e9a268b209c91d02fc5a36f4a5a3212bf44"
+}

@@ -206,7 +206,7 @@ async function authenticate(request, reply) {
     if (staffName(result.rows[0].email)) {
       const a = await staffState(pool,request.auth.sub)
       if (!a || a.expired || a.generation !== request.auth.generation) return reply.code(403).send({error:'staff_access_inactive'})
-      if (!['/api/me','/api/staff/password','/api/staff/home','/api/staff/seen'].includes(request.routeOptions.url))
+      if (!['/api/me','/api/staff/password','/api/staff/home','/api/staff/seen','/api/staff/action'].includes(request.routeOptions.url))
         return reply.code(403).send({error:'staff_access_limited'})
       request.staff = a
     }
