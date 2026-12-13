@@ -1,0 +1,85 @@
+:root{--inflow:#007e77;--outflow:#5265b5;--text-muted:#50647b;--brand:#08776f;--brand-hover:#075e5b;--bg:#f2f5f9;--border:#dde5ec}
+[data-theme=dark]{color-scheme:dark;--inflow:#42d5bf;--outflow:#a1aeff;--bg:#0b1423;--bg-elevated:#132033;--text-muted:#acbdd2;--border:#293c54;--brand:#50d8c6}
+.app-shell .sidebar{background:#10273b;color:#eef7ff;--text:#f4f9ff;--text-secondary:#d4e2ee;--text-muted:#a1b8cb;--text-faint:#b8cddd;--brand:#72e1d1;--brand-hover:#aff3e9;--bg-hover:#203d53;--bg-active:#1c4653;--border:#30495f;--bg-elevated:#10273b;--bg-subtle:#19344a;--brand-soft-bg:#204956;--border-strong:#416077;border:0}
+.sidebar .brand-home strong,.sidebar .user b,.sidebar .workspace b{color:white}
+.sidebar .brand-home span,.sidebar .nav-group{color:#a1b8cb}
+.sidebar .workspace,.sidebar .sidebar-admin-btn{background:#19344a;color:#d4e2ee;border-color:#385268}
+.sidebar .nav-item{font-size:13px;min-height:39px}
+.sidebar .nav-item.active{color:#8cecdc;background:#1c4854}
+.sidebar .nav-group{letter-spacing:1.6px;font-size:10px}
+.app-shell .primary{background:#08746e;color:white;box-shadow:0 2px 4px #092a3614}
+.app-shell .primary:hover{background:#075d5b}
+.app-shell :is(button,input,select,textarea,a):focus-visible{outline:3px solid var(--outflow);outline-offset:2px}
+.app-shell :is(.panel,.hub,.ops,.ops-strip,.insights section,.money-line){box-shadow:0 2px 4px #0b294406}
+.app-shell .content{font-variant-numeric:tabular-nums}
+.app-shell .page-heading{margin-bottom:16px}
+.app-shell .page-heading .eyebrow{letter-spacing:1.4px}
+.insights{color:var(--text);font-size:13px;margin-bottom:18px}
+.period-note,.trend-title,.plot-key,.plot-caption,.amount-cell>span,.plot-views{display:flex;align-items:center;gap:10px}
+.period-note{color:var(--text-muted);margin-bottom:12px;flex-wrap:wrap}
+.period-note small,.plot-key small,.amount-cell span svg:last-child{margin-left:auto}
+.insights small{font-size:12px;color:var(--text-muted)}
+.money-line,.insights section{background:var(--bg-elevated);border:1px solid var(--border);border-radius:16px}
+.money-line{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}
+.amount-cell{padding:19px 22px;color:var(--text);background:none;border:0;text-align:left;font:inherit;min-width:0}
+.amount-cell:first-child{border-radius:15px 0 0 15px}
+.amount-cell+.amount-cell{border-left:1px solid var(--border)}
+.amount-cell.net{background:#123751;border-radius:0 15px 15px;color:#fff}
+.amount-cell span{font-size:13px;font-weight:600;color:var(--text-secondary)}
+.amount-cell span svg:first-child{color:var(--inflow)}
+.amount-cell.gider span svg:first-child{color:var(--outflow)}
+.amount-cell.net :is(span,small){color:#d0e8f7}
+.amount-cell.net span svg:first-child{color:#79e9d5}
+.amount-cell strong{display:block;font:750 clamp(20px,2vw,32px) var(--font-display);letter-spacing:-.7px;margin:8px 0 4px;overflow-wrap:anywhere}
+.amount-cell:hover{background:var(--bg-hover)}
+.amount-cell.net:hover{background:#194564}
+.insight-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(290px,1fr);gap:16px}
+.insights section{padding:20px;min-width:0}
+.trend-title{justify-content:space-between}
+.trend-title h2{font:700 18px var(--font-display);margin:0}
+.plot-views{padding:3px;gap:2px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px}
+.plot-views button{display:grid;place-items:center;border:0;border-radius:7px;width:34px;height:30px;color:var(--text-muted);background:none}
+.plot-views button[aria-pressed=true]{background:var(--bg-elevated);color:var(--brand);box-shadow:0 1px 5px #0c253526}
+.plot-key{margin:16px 0 24px;font-size:12px;color:var(--text-secondary);gap:16px}
+.plot-key span:before{content:'';display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--inflow);margin-right:6px}
+.plot-key span+span:before,.plot-area i+i{background:var(--outflow)}
+.plot-area{height:180px;margin:0 0 34px 56px;position:relative;display:flex}
+.plot-area svg{position:absolute;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+.plot-tick{position:absolute;left:0;right:0;border-top:1px dashed var(--border);pointer-events:none}
+.plot-tick span{position:absolute;right:calc(100% + 8px);white-space:nowrap;transform:translateY(-50%);color:var(--text-muted);font-size:11px}
+.plot-area button{position:relative;flex:1;display:flex;align-items:end;justify-content:center;gap:5%;height:100%;border:0;background:none;padding:0;color:var(--text-muted);min-width:0;border-radius:6px}
+.plot-area button:is(:hover,.peek,[aria-pressed=true]){background:var(--bg-active);color:var(--brand)}
+.plot-area button span{position:absolute;top:calc(100% + 6px);font-size:11px}
+.plot-area button[aria-pressed=true] span{font-weight:800}
+.plot-area i{background:var(--inflow);width:31%;max-width:16px;border-radius:4px 4px 0 0}
+.plot-caption{flex-wrap:wrap;gap:5px 16px;font-size:12px;padding:10px;background:var(--bg-subtle);border-radius:8px;margin-bottom:9px}
+.plot-caption b{color:var(--brand)}
+.trend-table{overflow:auto;max-height:315px;margin-top:14px}
+.trend-table table{width:100%;border-collapse:collapse;font-size:12px}
+.trend-table :is(td,th){text-align:right;white-space:nowrap;padding:9px;border-bottom:1px solid var(--border)}
+.trend-table th:first-child{text-align:left}
+.trend-table thead th{position:sticky;top:0;background:var(--bg-subtle)}
+.plot-empty{min-height:265px;display:grid;place-items:center;align-content:center;gap:14px;color:var(--text-muted);text-align:center}
+.gauge-zone{width:202px;max-width:100%;margin:20px auto 12px;position:relative;text-align:center}
+.gauge-zone svg{display:block;width:100%}
+.gauge-zone strong{position:absolute;bottom:26%;left:14%;width:72%;font:800 26px var(--font-display);overflow-wrap:anywhere}
+.gauge-zone small{position:absolute;bottom:9%;left:0;right:0}
+.budget-focus dl{margin:0}
+.budget-focus dl div{display:flex;gap:6px;flex-wrap:wrap;justify-content:space-between;border-top:1px solid var(--border);padding:10px 0}
+.budget-focus dt{color:var(--text-muted)}
+.budget-focus dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+[data-theme=dark] .ops-danger{color:#ff9999}
+@media(max-width:1120px){.insight-columns{grid-template-columns:1fr}.budget-focus{display:grid;grid-template-columns:1fr 1fr;align-items:center}.budget-focus .trend-title{grid-column:1/-1}.amount-cell{padding:14px}}
+@media(max-width:650px){
+.money-line{grid-template-columns:repeat(2,minmax(0,1fr))}
+.amount-cell.net{grid-column:1/-1;border-radius:0 0 15px 15px;display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px}
+.amount-cell.net strong{text-align:right;margin:0}.amount-cell.net small,.amount-cell span svg:last-child{display:none}
+.amount-cell{padding:13px 10px}.amount-cell span{font-size:12px;gap:5px}.amount-cell strong{font-size:18px}
+.period-note{gap:6px}.period-note small{width:100%}.insights section{padding:14px}
+.plot-area{margin-left:38px;height:148px}.plot-tick span{font-size:10px;right:calc(100% + 4px)}
+.plot-area button span{font-size:10px}.plot-key{gap:9px}.plot-key small{font-size:10px}.trend-title h2{font-size:16px}
+.gauge-zone{width:140px}.gauge-zone strong{font-size:19px}.gauge-zone small{font-size:10px}
+.budget-focus{gap:8px}.budget-focus dl div{padding:7px 0;font-size:12px}
+}
+@media(max-width:380px){.plot-area button:nth-of-type(even) span{top:calc(100% + 17px)}.plot-area{margin-bottom:44px}.budget-focus{display:block}}
+@media(prefers-reduced-motion:reduce){.app-shell *{animation:none!important;transition:none!important}}

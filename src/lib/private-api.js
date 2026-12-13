@@ -93,7 +93,9 @@ export function messageFor(error) {
   if (error.code === 'email_not_verified') return 'Önce e-postanıza gönderilen doğrulama bağlantısını açın.'
   if (error.code === 'email_already_registered') return 'Bu e-posta adresi ile zaten bir kayıt bulunuyor.'
   if (error.code === 'verification_token_invalid_or_expired') return 'Doğrulama bağlantısı geçersiz veya süresi dolmuş.'
-  if (error.code === 'invalid_credentials') return 'E-posta veya parola doğru değil.'
+  if (error.code === 'staff_access_inactive') return 'Erişim kapalı veya geçici parolanın süresi doldu. Yöneticinize başvurun.'
+  if (error.code === 'invalid_password_change') return 'Geçici parolanızı kontrol edin. Yeni parola farklı ve en az 12 karakter olmalı.'
+  if (error.code === 'invalid_credentials') return 'Kullanıcı adı, e-posta veya parola doğru değil.'
   if (error.code === 'write_permission_required') return 'Bu çalışma alanında değişiklik yapma yetkiniz bulunmuyor (yalnız görüntüleme).'
   if (error.code === 'invalid_financial_record') return 'Finansal kayıt bilgileri geçersiz. Dönem, tutar ve kalem alanlarını kontrol edin.'
   if (error.code === 'record_not_found_or_closed') return 'Kayıt bulunamadı veya kapatılmış/iptal edilmiş.'
@@ -112,10 +114,9 @@ export async function getPublicConfig() { return request('/public/config', { aut
 export function getApiSession() { return { accessToken, user: currentUser } }
 export function subscribeApiSession(listener) { listeners.add(listener); return () => listeners.delete(listener) }
 
-export async function registerMembership({ email, password, firstName, surname, workspaceId, requestedRole }) {
-  return request('/auth/register', { auth: false, method: 'POST', body: { email, password, firstName, surname, workspaceId, requestedRole } })
+export async function registerMembership({ email, password, firstName, surname }) {
+  return request('/auth/register', { auth: false, method: 'POST', body: { email, password, firstName, surname } })
 }
-export async function listPublicInstitutions() { return request('/public/institutions', { auth: false }) }
 export async function verifyMembershipEmail(token) {
   return request('/auth/verify-email', { auth: false, method: 'POST', body: { token } })
 }
@@ -147,7 +148,6 @@ export async function addPersonnel(workspaceId, data) { return request(`/workspa
 export async function addPersonnelBulk(workspaceId, rows) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/bulk`, { method: 'POST', body: { rows } }) }
 export async function listStaffAssignments(workspaceId, staffId) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/assignments`) }
 export async function assignStaffDuty(workspaceId, staffId, assignmentKey, assignmentLabel) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/assignments`, { method: 'POST', body: { assignmentKey, assignmentLabel } }) }
-export async function issueStaffTemporaryPassword(workspaceId, staffId, password) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/temporary-password`, { method: 'POST', body: { password } }) }
 export async function importStaff(workspaceId, rows) { return request(`/workspaces/${encodeURIComponent(workspaceId)}/staff/import`, { method: 'POST', body: { rows } }) }
 export async function listStaff(workspaceId) { return listPersonnel(workspaceId) }
 export async function bulkAddStaff(workspaceId, rows) { return addPersonnelBulk(workspaceId, rows) }

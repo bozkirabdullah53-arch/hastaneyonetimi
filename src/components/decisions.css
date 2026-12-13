@@ -1,0 +1,12 @@
+.decisions{min-width:0}
+.decisions h2{margin:4px 0 14px}
+.decisions>button{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;width:100%;text-align:left;background:transparent;color:inherit;font-size:13px;border:0;border-top:1px solid var(--border);padding:13px 4px;cursor:pointer;overflow-wrap:anywhere}
+.decisions>button:hover,.decisions>button:focus-visible{background:var(--bg)}
+.decisions .signal-label{font-weight:700;margin:18px 0 6px;font-size:14px}
+.decisions p:not(.eyebrow),.decisions small{color:var(--text-muted);font-size:12px;line-height:1.5;margin-bottom:8px}
+.decisions .signal i{flex-basis:100%;background:var(--border);height:6px;border-radius:4px}
+.signal em{display:block;background:var(--outflow);height:100%;border-radius:4px}
+.signal.over em{background:var(--danger)}
+.signal.over span{color:var(--danger);font-weight:700}
+.signal.missing span{color:var(--outflow)}
+.decisions .signal small{margin:0}

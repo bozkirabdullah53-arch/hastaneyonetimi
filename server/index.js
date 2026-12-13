@@ -6,6 +6,7 @@ import rateLimit from '@fastify/rate-limit'
 import jwt from '@fastify/jwt'
 import cookie from '@fastify/cookie'
 import pg from 'pg'
+import {staffRoutes,staffName,staffState} from './staff-access.js'
 import bcrypt from 'bcryptjs'
 import { generateSecret, generateURI, verifySync } from 'otplib'
 import QRCode from 'qrcode'
@@ -177,7 +178,7 @@ async function isGlobalAdmin(userId) {
 }
 
 async function issueTokens(reply, user) {
-  const accessToken = app.jwt.sign({ sub: user.id, email: user.email, mfa: true }, { expiresIn: '10m' })
+  const accessToken = app.jwt.sign({ sub: user.id, email: user.email, generation:user.generation, mfa: true }, { expiresIn: '10m' })
   const refresh = randomToken()
   await pool.query("insert into refresh_sessions(user_id,token_hash,expires_at) values($1,$2,now()+interval '14 days')", [user.id, sha256(refresh)])
   reply.setCookie('hm_refresh', refresh, cookieOptions)
@@ -200,8 +201,15 @@ async function authenticate(request, reply) {
   try {
     request.auth = await app.jwt.verify(token)
     if (request.auth.mfa !== true) return reply.code(401).send({ error: 'mfa_required' })
-    const result = await pool.query('select status,email_verified_at from users where id=$1', [request.auth.sub])
+    const result = await pool.query('select status,email_verified_at,email from users where id=$1', [request.auth.sub])
     if (!result.rowCount || !result.rows[0].email_verified_at) return reply.code(401).send({ error: 'email_not_verified' })
+    if (staffName(result.rows[0].email)) {
+      const a = await staffState(pool,request.auth.sub)
+      if (!a || a.expired || a.generation !== request.auth.generation) return reply.code(403).send({error:'staff_access_inactive'})
+      if (!['/api/me','/api/staff/password','/api/staff/home','/api/staff/seen'].includes(request.routeOptions.url))
+        return reply.code(403).send({error:'staff_access_limited'})
+      request.staff = a
+    }
     if (result.rows[0].status !== 'approved') return reply.code(403).send({ error: result.rows[0].status === 'pending' ? 'membership_pending' : 'membership_not_approved' })
   } catch {
     return reply.code(401).send({ error: 'invalid_or_expired_token' })
@@ -235,31 +243,20 @@ await app.register(async api => {
   // --- AUTH ---
   api.post('/auth/register', { config: { rateLimit: { max: 10, timeWindow: '15 minutes' } } }, async (request, reply) => {
     requireFields(request.body, ['email', 'password', 'firstName', 'surname'])
-    const { email, password, firstName, surname, workspaceId, requestedRole = 'viewer' } = request.body
+    const { email, password, firstName, surname } = request.body
     const normalizedEmail = email.trim().toLowerCase()
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) return reply.code(400).send({ error: 'invalid_email' })
     if (password.length < 12) return reply.code(400).send({ error: 'password_must_be_at_least_12_characters' })
-    requireUuid(workspaceId, 'workspace_id')
-    if (!['hospital_director', 'editor', 'viewer'].includes(requestedRole)) return reply.code(400).send({ error: 'invalid_requested_role' })
     const passwordHash = await bcrypt.hash(password, 12)
-    let created
-    const client = await pool.connect()
     try {
-      await client.query('begin')
-      const institution = await client.query("select id from workspaces where id=$1 and name<>'GLOBAL'", [workspaceId])
-      if (!institution.rowCount) { await client.query('rollback'); return reply.code(404).send({ error: 'institution_not_found' }) }
-      const ins = await client.query(
-        "insert into users(email,password_hash,first_name,surname,status) values($1,$2,$3,$4,'pending') returning id,email,first_name,surname",
+      await pool.query(
+        "insert into users(email,password_hash,first_name,surname,status) values($1,$2,$3,$4,'pending')",
         [normalizedEmail, passwordHash, firstName.trim(), surname.trim()]
       )
-      created = ins.rows[0]
-      await client.query('insert into membership_requests(user_id,workspace_id,requested_role) values($1,$2,$3)', [created.id, workspaceId, requestedRole])
-      await client.query('commit')
     } catch (error) {
-      await client.query('rollback')
       if (error.code === '23505') return reply.code(409).send({ error: 'email_already_registered' })
       throw error
-    } finally { client.release() }
+    }
     return reply.code(202).send({ status: 'pending', message: 'Başvurunuz alındı. Global yönetici hesabınızı onayladıktan sonra giriş yapıp Google Authenticator kurulumunu tamamlayabilirsiniz.' })
   })
 
@@ -300,6 +297,10 @@ await app.register(async api => {
     await pool.query('update users set failed_login_count=0,locked_until=null where id=$1', [user.id])
     if (user.status !== 'approved') return reply.code(403).send({ error: user.status === 'pending' ? 'membership_pending' : 'membership_not_approved' })
     if (!user.email_verified_at) return reply.code(403).send({ error: 'email_not_verified' })
+    if (staffName(user.email)) {
+      const a = await staffState(pool,user.id)
+      if (!a || a.expired) return reply.code(403).send({error:'staff_access_inactive'})
+    }
     const challenge = randomToken()
     await pool.query('delete from auth_challenges where user_id=$1', [user.id])
     await pool.query("insert into auth_challenges(user_id,challenge_hash,expires_at) values($1,$2,now()+interval '5 minutes')", [user.id, sha256(challenge)])
@@ -357,6 +358,11 @@ await app.register(async api => {
       await pool.query('update auth_challenges set attempts=least(attempts+1,5) where id=$1', [user.challenge_id])
       return reply.code(401).send({ error: 'invalid_authenticator_code' })
     }
+    if (staffName(user.email)) {
+      const a = await staffState(pool,user.id)
+      if (!a || a.expired) return reply.code(403).send({error:'staff_access_inactive'})
+      user.generation = a.generation
+    }
     const consumed = await pool.query('update auth_challenges set consumed_at=now() where id=$1 and consumed_at is null returning id', [user.challenge_id])
     if (!consumed.rowCount) return reply.code(401).send({ error: 'challenge_expired' })
     if (!user.totp_verified_at) {
@@ -382,12 +388,18 @@ await app.register(async api => {
         reply.clearCookie('hm_refresh', { path: '/api/auth' })
         return reply.code(401).send({ error: 'session_invalid' })
       }
+      const staff = staffName(r.rows[0].email)
+      const a = staff ? await staffState(client,r.rows[0].user_id) : null
+      if (staff && (!a || a.expired)) {
+        await client.query('rollback')
+        return reply.code(401).send({error:'staff_access_inactive'})
+      }
       const rotated = randomToken()
       await client.query('update refresh_sessions set revoked_at=now(),replaced_by_hash=$2 where id=$1', [r.rows[0].id, sha256(rotated)])
       await client.query("insert into refresh_sessions(user_id,token_hash,expires_at) values($1,$2,now()+interval '14 days')", [r.rows[0].user_id, sha256(rotated)])
       await client.query('commit')
       reply.setCookie('hm_refresh', rotated, cookieOptions)
-      const accessToken = app.jwt.sign({ sub: r.rows[0].user_id, email: r.rows[0].email, mfa: true }, { expiresIn: '10m' })
+      const accessToken = app.jwt.sign({ sub: r.rows[0].user_id, email: r.rows[0].email, generation:a?.generation, mfa: true }, { expiresIn: '10m' })
       return {
         accessToken,
         expiresIn: 600,
@@ -424,12 +436,11 @@ await app.register(async api => {
       firstName: user.first_name,
       surname: user.surname,
       status: user.status,
+      staffAccount: !!request.staff,
       globalAdmin: await isGlobalAdmin(request.auth.sub),
       memberships: (await pool.query('select wm.workspace_id,wm.role,w.name,w.institution_type from workspace_members wm join workspaces w on w.id=wm.workspace_id where wm.user_id=$1 order by w.created_at', [request.auth.sub])).rows,
     }
   })
-
-  api.get('/public/institutions', async () => (await pool.query("select id,name,institution_type,fiscal_year from workspaces where name<>'GLOBAL' order by name")).rows)
 
   api.get('/admin/users', { preHandler: authenticate }, async (request, reply) => {
     if (!(await isGlobalAdmin(request.auth.sub))) return reply.code(403).send({ error: 'global_admin_required' })
@@ -591,24 +602,19 @@ await app.register(async api => {
   api.post('/workspaces/:workspaceId/personnel/:staffId/assignments', { preHandler: authenticate }, (request, reply) =>
     withWorkspace(request, reply, async req => {
       if (!['owner', 'hospital_director'].includes(req.workspace.role)) return reply.code(403).send({ error: 'director_permission_required' })
-      const key = String(request.body?.assignmentKey || '').trim().toLowerCase()
+      const requested = String(request.body?.assignmentKey || '').trim().toLowerCase()
+      const key = requested==='custom' ? 'custom_'+randomBytes(8).toString('hex') : requested
       const label = String(request.body?.assignmentLabel || '').trim()
-      if (!/^[a-z0-9_-]{2,40}$/.test(key) || label.length < 2) return reply.code(400).send({ error: 'invalid_assignment' })
+      if (!/^[a-z0-9_-]{2,40}$/.test(key) || label.length < 2 || label.length > 100) return reply.code(400).send({ error: 'invalid_assignment' })
+      requireUuid(request.params.staffId,'staff_id')
+      if (!(await pool.query('select 1 from institution_staff where id=$1 and workspace_id=$2',[request.params.staffId,req.workspace.id])).rowCount)
+        return reply.code(404).send({error:'staff_not_found'})
       const result = await pool.query('insert into institution_staff_assignments(staff_id,workspace_id,assignment_key,assignment_label,assigned_by) values($1,$2,$3,$4,$5) on conflict(staff_id,assignment_key) do update set assignment_label=excluded.assignment_label,assigned_by=excluded.assigned_by,assigned_at=now(),revoked_at=null returning id,assignment_key,assignment_label,assigned_at', [request.params.staffId,req.workspace.id,key,label,request.auth.sub])
       return reply.code(201).send(result.rows[0])
     })
   )
 
-  api.post('/workspaces/:workspaceId/personnel/:staffId/temporary-password', { preHandler: authenticate }, async (request, reply) => {
-    requireUuid(request.params.workspaceId, 'workspace_id'); requireUuid(request.params.staffId, 'staff_id')
-    const access = await pool.query("select role from workspace_members where workspace_id=$1 and user_id=$2 and role in ('owner','hospital_director')", [request.params.workspaceId, request.auth.sub])
-    if (!access.rowCount) return reply.code(403).send({ error: 'director_permission_required' })
-    const password = String(request.body?.password || '').trim()
-    if (password.length < 12) return reply.code(400).send({ error: 'temporary_password_too_short' })
-    const result = await pool.query('update institution_staff set temporary_password_hash=$1,temporary_password_issued_at=now() where id=$2 and workspace_id=$3 returning id', [await bcrypt.hash(password, 12),request.params.staffId,request.params.workspaceId])
-    if (!result.rowCount) return reply.code(404).send({ error: 'staff_not_found' })
-    return { ok: true, issuedAt: new Date().toISOString() }
-  })
+  staffRoutes(api,{pool,authenticate,withWorkspace,requireUuid,randomTemporaryPassword})
 
   api.post('/workspaces/:workspaceId/staff/import', { preHandler: authenticate }, async (request, reply) => {
     requireUuid(request.params.workspaceId, 'workspace_id')
@@ -995,6 +1001,9 @@ await app.register(async api => {
         if (!finding) return res.code(404).send({ error: 'finding_not_found' })
         if (finding.status === 'closed' || finding.run_status === 'closed' || finding.archived_at) return res.code(409).send({ error: 'audit_run_closed' })
         const passed = req.body.recheckResult === 'passed'
+        if(passed && (await client.query("select to_regclass('operation_cases') as cases")).rows[0].cases &&
+          (await client.query("select 1 from operation_cases where workspace_id=$1 and finding_id=$2 and stage not in ('approved','archived') limit 1",[req.workspace.id,finding.id])).rowCount)
+          return res.code(409).send({error:'open_corrective_actions'})
         await client.query('update findings set action_text=$1,recheck_evidence_reference=$2,rechecked_by_label=$3,recheck_result=$4,status=$5,closed_at=case when $6 then now() else null end,closed_by=case when $6 then $7::uuid else null end where id=$8', [req.body.actionText.trim(), req.body.recheckEvidenceReference.trim(), req.body.recheckedByLabel.trim(), req.body.recheckResult, passed ? 'closed' : 'recheck_failed', passed, req.auth.sub, finding.id])
         await client.query('insert into audit_events(workspace_id,audit_run_id,actor_id,event_type,details) values($1,$2,$3,$4,$5)', [req.workspace.id, finding.audit_run_id, req.auth.sub, passed ? 'finding_closed' : 'recheck_failed', JSON.stringify({ findingId: finding.id, evidence: req.body.recheckEvidenceReference.trim() })])
         return { ok: true, status: passed ? 'closed' : 'recheck_failed' }
@@ -1039,7 +1048,7 @@ await app.register(async api => {
     membershipRegistrationEnabled: true,
     emailVerificationRequired: false,
     approvalRequired: true,
-    releaseId: '20261212-operations-v1',
+    releaseId: '20261212-workflows-v1',
     mfa: 'totp',
     globalAdminEmail,
   }))

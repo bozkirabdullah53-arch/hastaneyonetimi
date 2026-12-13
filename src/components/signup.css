@@ -1,0 +1,11 @@
+.auth-screen.signup{grid-template-columns:minmax(0,1fr);padding:clamp(12px,3vw,32px)}
+.signup .auth-hero{display:none}
+.signup .auth-split{width:min(100%,510px);grid-template-columns:minmax(0,1fr)}
+.signup .auth-card{padding:clamp(18px,5vw,32px);overflow-wrap:anywhere}
+.signup .auth-card,.signup form,.signup label,.signup .password-field,.signup .auth-security span{min-width:0}
+.signup .signup-names{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.signup .auth-card .signup-names label{margin-bottom:0}
+.signup .auth-card form input{min-width:0;max-width:100%;font-size:16px;min-height:44px}
+.signup .auth-submit{min-height:46px;margin-top:6px}
+.signup .auth-submit:disabled{opacity:.6;cursor:not-allowed}
+@media(max-width:420px){.signup .signup-names{grid-template-columns:minmax(0,1fr);gap:0}}

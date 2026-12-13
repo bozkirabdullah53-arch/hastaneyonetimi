@@ -19,7 +19,14 @@ await query("insert into users(id,email,password_hash,first_name,surname,status,
 await query("insert into global_admins(user_id,email) values($1,'abdullahbozkir@gmail.com')",[admin])
 const pool={query,connect:async()=>({query,release(){}}),end:async()=>{}}
 const {app}=await createApp({pool,logger:false})
-const root=resolve('dist')
+const staffMode=process.argv.includes('--staff')
+if(staffMode){
+  const w=(await query("insert into workspaces(name,institution_type,fiscal_year,created_by) values('Test','Test',2026,$1) returning id",[member])).rows[0].id
+  await query("insert into workspace_members(workspace_id,user_id,role) values($1,$2,'owner')",[w,member])
+  const staff=(await query("insert into institution_staff(workspace_id,first_name,surname,source,created_by) values($1,'Test','Personel','manual',$2) returning id",[w,member])).rows[0].id
+  await query("insert into operation_tasks(workspace_id,title,staff_id,created_by,priority) values($1,'Test görevi',$2,$3,'normal')",[w,staff,member])
+}
+const root=resolve(staffMode?'node_modules/.navigation-test':'dist')
 const mime={'.html':'text/html; charset=utf-8','.js':'application/javascript','.css':'text/css','.json':'application/json','.webmanifest':'application/manifest+json','.png':'image/png'}
 const server=createServer(async(req,res)=>{
   try{

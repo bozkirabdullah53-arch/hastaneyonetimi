@@ -1,0 +1,31 @@
+.main:is([data-page="Bütçe"],[data-page="Raporlar"]) .report-metrics .metric,
+.main .staff-kpis>div{border:1px solid var(--border);border-radius:15px;min-width:0;box-shadow:none;border-top:3px solid #15978e}
+.main .report-metrics .metric strong,.main .staff-kpis strong{font-size:clamp(17px,1.6vw,27px);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
+.main .report-metrics .metric-label,.main .report-metrics .metric-change,.main .staff-kpis span{white-space:normal;overflow:visible;height:auto}
+.main .report-metrics .metric{height:auto}
+.main .staff-toolbar{flex-wrap:wrap;gap:12px}
+.unit-filter,.task-results,.plan-track,.scenario-chart{background:var(--bg-elevated);border:1px solid var(--border);border-radius:13px;padding:13px 16px;color:inherit;font-size:13px}
+.unit-filter{cursor:pointer;padding:10px 14px}
+.unit-filter[aria-pressed=true]{background:#08756e;color:white}
+.task-results,.plan-track{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:12px 0}
+.plan-track progress{flex:1 1 200px;height:13px;accent-color:#098879}
+.plan-track progress.over{accent-color:var(--danger)}
+.scenario-chart{margin:14px 0;display:grid;gap:15px}
+.scenario-chart div{display:flex;gap:7px;justify-content:space-between;flex-wrap:wrap}
+.scenario-chart i{flex-basis:100%;background:var(--border);height:9px;border-radius:6px}
+.scenario-chart em{display:block;height:100%;border-radius:6px;background:#0c998f}
+.scenario-chart div:nth-child(2) em{background:#7686d6}
+.scenario-chart div:nth-child(3) em{background:#8798ab}
+.scenario-chart button{justify-self:end}
+.main[data-page="Görev Merkezi"] .ops-task[open]{border-inline-start:3px solid #15978e}
+@media(max-width:650px){.main .report-metrics,.main .staff-kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.main .report-metrics .metric,.main .staff-kpis>div{padding:12px}.main .staff-search{min-width:0;width:100%}}
+.main[data-page="Bütçe"] .report-grid>*{min-width:0}
+.main[data-page="Bütçe"] .record-table{max-width:100%;overflow-x:auto}
+.main .report-metrics .metric .metric-change.down{color:var(--text-secondary)}
+@media(max-width:850px){
+.main[data-page="Bütçe"] .report-grid{grid-template-columns:minmax(0,1fr)}
+.main[data-page="Bütçe"] .record-head{display:none}
+.main[data-page="Bütçe"] .record-row{min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:12px;overflow-wrap:anywhere}
+.main[data-page="Bütçe"] .record-row .record-actions{grid-column:2;grid-row:1;justify-self:end}
+.main[data-page="Bütçe"] .record-row strong{grid-column:1/-1}
+}

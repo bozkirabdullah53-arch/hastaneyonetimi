@@ -1,0 +1,22 @@
+
+.cockpit{padding:clamp(12px,2vw,24px);background:linear-gradient(125deg,#0d213b,#075354);color:#fff;border-radius:16px;margin-bottom:16px;min-width:0}
+.cockpit header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.cockpit header h2{margin:0;font-size:clamp(19px,2vw,25px)}
+.cockpit header span,.ck-cards span{color:#c4e5e7;font-size:12px}
+.ck-cards{display:grid;grid-template-columns:1.35fr repeat(4,1fr);gap:9px;margin:18px 0}
+.cockpit button{cursor:pointer;font:inherit;text-align:left;color:inherit}
+.cockpit .ck-cards button{background:#ffffff0b;border:1px solid #ffffff38;border-radius:12px;padding:12px;min-width:0}
+.ck-cards svg{vertical-align:middle;margin-right:3px}
+.ck-cards strong{display:block;margin:9px 0;font-size:clamp(17px,1.5vw,24px);font-variant-numeric:tabular-nums}
+.cockpit .ck-cards button[aria-pressed=true]{border-color:#76eed9;background:#12655f}
+.ck-chart{background:var(--bg-elevated);color:var(--text);padding:14px;border-radius:12px}
+.ck-key{color:#0d9488;margin:8px 0}.ck-key span{color:#818cf8}
+.ck-bars{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:4px}
+.cockpit .ck-bars button{display:grid;grid-template-columns:minmax(48px,auto) minmax(30px,1fr) minmax(0,auto);align-items:center;gap:8px;min-height:44px;border:1px solid transparent;background:transparent;border-radius:8px;padding:6px;min-width:0}
+.ck-bars button[aria-pressed=true],.ck-bars button:hover{background:#0d948815;border-color:#0d9488}
+.ck-track{display:grid;gap:3px;background:#94a3b819;border-radius:6px}
+.ck-track i{height:7px;border-radius:6px;background:#0d9488}
+.ck-track i+i{background:#818cf8}
+.ck-chart output{display:block;padding:10px 4px 0;border-top:1px solid var(--border);margin-top:8px}
+@media(max-width:1100px){.ck-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.ck-cards button:first-child{grid-column:1/-1}}
+@media(max-width:520px){.cockpit .ck-cards button{padding:9px}.ck-chart{padding:9px}.ck-bars{max-height:214px;overflow:auto}.ck-cards strong{margin:4px 0}}

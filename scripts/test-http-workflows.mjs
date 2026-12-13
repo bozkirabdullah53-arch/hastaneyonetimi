@@ -1,3 +1,4 @@
+import {model} from '../src/lib/planning.js'
 import assert from 'node:assert/strict'
 import { readFile, readdir } from 'node:fs/promises'
 import { PGlite } from '@electric-sql/pglite'
@@ -41,8 +42,9 @@ try {
   await db.exec('set role hospital_api_test')
   ;({ app } = await createApp({ pool, logger: false }))
   const tokens = ids.map(id => app.jwt.sign({ sub: id, mfa: true }))
+  let clientAddress='127.0.0.1'
   const call = async (method, url, body, who = 0) => {
-    const result = await app.inject({ method, url: '/api' + url, headers: { authorization: `Bearer ${tokens[who]}`, origin: process.env.WEB_ORIGIN, ...(['POST','PUT','PATCH'].includes(method) ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { payload: body } : {}) })
+    const result = await app.inject({ remoteAddress:clientAddress, method, url: '/api' + url, headers: { authorization: `Bearer ${tokens[who]}`, origin: process.env.WEB_ORIGIN, ...(['POST','PUT','PATCH'].includes(method) ? { 'content-type': 'application/json' } : {}) }, ...(body !== undefined ? { payload: body } : {}) })
     return { status: result.statusCode, data: result.json(), headers: result.headers }
   }
   check((await call('GET','/admin/users')).data.length, 4, 'global admin sees all users')
@@ -53,14 +55,16 @@ try {
   check((await call('POST','/auth/refresh')).data.error, 'refresh_required', 'empty JSON refresh reaches cookie validation')
   check((await call('POST','/auth/logout')).status, 200, 'empty JSON logout succeeds')
   const registrationWorkspace = (await call('POST','/workspaces',{ name:'Registration Hospital',institutionType:'Devlet hastanesi',fiscalYear:2026 },1)).data.id
-  const registered = await call('POST','/auth/register',{ email:'applicant@example.test',password,firstName:'New',surname:'Applicant',workspaceId:registrationWorkspace,requestedRole:'viewer' })
+  const registered = await call('POST','/auth/register',{ email:'applicant@example.test',password,firstName:'New',surname:'Applicant' })
   check(registered.status, 202, 'registration works without SMTP')
   const applicant = (await query("select id,status,email_verified_at from users where email='applicant@example.test'")).rows[0]
   check(applicant.status, 'pending', 'new registration needs admin approval')
-  check((await query('select requested_role from membership_requests where user_id=$1',[applicant.id])).rows[0].requested_role, 'viewer', 'registration stores institution role request')
+  check((await query('select user_id from membership_requests where user_id=$1',[applicant.id])).rows.length, 0, 'application does not request institution access')
+  check((await call('GET','/public/institutions')).status, 404, 'no public institution directory')
   check((await call('POST','/auth/login',{ email:'applicant@example.test',password })).data.error, 'membership_pending', 'unapproved applicant cannot sign in')
   check((await call('POST',`/admin/users/${applicant.id}/status`,{ status:'approved' })).status, 200, 'global admin approves applicant')
   check((await query('select status from users where id=$1',[applicant.id])).rows[0].status, 'approved', 'approval is persisted')
+  check((await query('select user_id from workspace_members where user_id=$1',[applicant.id])).rows.length, 0, 'approval does not grant existing hospital access')
   const challenge = await call('POST','/auth/login',{ email:'user1@example.test',password })
   check(challenge.status, 200, 'password login starts MFA enrollment')
   const secret = challenge.data.manualSecret
@@ -135,9 +139,28 @@ try {
     return state
   }
   await query("insert into workspace_members(workspace_id,user_id,role) values($1,$2,'hospital_director')",[registrationWorkspace,ids[2]])
+  if(upgradeMode){
+    await db.exec('reset role;'+await readFile(new URL('010_operations.sql',migrationDir),'utf8'))
+    const original=(await query("insert into operation_tasks(workspace_id,title,priority,created_by) values($1,'Legacy','normal',$2) returning id",[registrationWorkspace,ids[1]])).rows[0]
+    await query('insert into operation_history(workspace_id,task_id,version,actor_id,snapshot) select workspace_id,id,version,created_by,to_jsonb(t) from operation_tasks t where id=$1',[original.id])
+    const notice=(await query("insert into operation_notices(workspace_id,kind,title,description,priority,page) values($1,'task','Legacy','Synthetic','low','Test') returning id",[registrationWorkspace])).rows[0]
+    await query('insert into operation_reads(notice_id,user_id) values($1,$2)',[notice.id,ids[1]])
+    await query("insert into operation_documents(workspace_id,document_type,record_type,record_id,file_name,storage_key,mime_type,size_bytes,document_date,uploaded_by) values($1,'document','task',$2,'test.txt','test','text/plain',5,current_date,$3)",[registrationWorkspace,original.id,ids[1]])
+  }
+  const oldHashes=async()=>{
+    await db.exec('reset role')
+    const state={}
+    for(const name of ['operation_tasks','operation_notices','operation_history','operation_reads','operation_documents']){
+      state[name]=(await query(`select count(*)::int as n,md5(string_agg(to_jsonb(t)::text,'' order by to_jsonb(t)::text)) as digest from ${name} t`)).rows[0]
+    }
+    await db.exec('set role hospital_api_test')
+    return state
+  }
+  const oldState=await oldHashes()
   const baseline = await fingerprint()
-  const upgrade = await readFile(new URL('010_operations.sql',migrationDir),'utf8')
+  const upgrade = (await Promise.all(['010_operations.sql','011_workflows.sql','012_staff_access.sql'].map(f=>readFile(new URL(f,migrationDir),'utf8')))).join('\n')
   await db.exec('reset role; begin;'+upgrade+'commit;'+operationGrants+'set role hospital_api_test')
+  check(await oldHashes(),oldState,'all five previous operations tables retain complete row fingerprints')
   check(await fingerprint(),baseline,'first transaction preserves seeded accounts, finance and audit data')
   await db.exec('reset role; begin;'+upgrade+'commit; set role hospital_api_test')
   check((await query("select has_table_privilege('operation_tasks','DELETE') or has_table_privilege('operation_history','UPDATE') or has_table_privilege('operation_documents','SELECT') as excess")).rows[0].excess,false,'runtime restricted to required permissions')
@@ -165,10 +188,14 @@ try {
   check((await call('PATCH',item,{version:1,status:'done'},2)).status,403,'viewer cannot complete')
   check((await call('PATCH','/workspaces/'+registrationWorkspace+'/tasks/'+made.data.id,{version:1,status:'done'},1)).status,404,'cross-workspace modification denied')
   check((await call('GET',summary,undefined,1)).data.overdue,1,'late task counted')
+  check((await call('GET',notices,undefined,2)).data.length,0,'unmapped personal task does not broadcast')
+  const broadcast=(await postGeneral()).data
+  function postGeneral(){return call('POST',tasks,{title:'General'},1)}
+  await call('PATCH',tasks+'/'+broadcast.id,{version:1,status:'cancelled'},1)
   const shared=(await call('GET',notices,undefined,2)).data[0]
   check((await call('POST',notices+'/'+shared.id+'/read',{},2)).status,200,'personal read receipt')
   check((await call('GET',summary,undefined,2)).data.unread,0,'read counter')
-  check((await call('GET',summary,undefined,1)).data.unread,1,'other member unread preserved')
+  check((await call('GET',summary,undefined,1)).data.unread,3,'other member unread preserved')
   check((await call('GET',notices,undefined,0)).status,404,'notifications isolated')
   check((await call('POST','/workspaces/'+registrationWorkspace+'/notifications/'+shared.id+'/read',{},1)).status,404,'foreign receipt rejected')
   for(const [i,status] of ['active','blocked','done'].entries()){
@@ -195,11 +222,145 @@ try {
   check(exported.data.auditRuns.length,2,'export includes archived audits')
   check(exported.data.recordRevisions.length>0,true,'export includes financial revisions')
   check(exported.data.auditEvents.length>0,true,'export includes audit events')
+  // Model a second local browser session without changing the application rate limits.
+  clientAddress='127.0.0.2'
+  const hubPath=prefix+'/hub'
+  const link={staffId,userId:ids[3]}
+  const post=(path,body,who=1)=>call('POST',prefix+'/'+path,body,who)
+  check((await call('GET',hubPath,undefined,0)).status,404,'hub isolation')
+  check((await call('GET',hubPath,undefined,2)).data.members,[],'viewer cannot list users')
+  check((await post('links',link,3)).status,403,'editor cannot link accounts')
+  check((await post('links',{...link,userId:ids[0]})).status,409,'foreign account refused')
+  check((await post('links',link)).status,200,'director links staff explicitly')
+  check((await post('links',link)).status,409,'no silent relinking')
+  check((await call('GET',hubPath,undefined,1)).data.members.some(m=>m.staff_id===staffId),true,'manager sees mapping')
+  const newTask=(await post('tasks',taskBody)).data
+  check((await call('GET',notices,undefined,3)).data.some(n=>n.task_id===newTask.id),true,'direct delivery')
+  check((await call('GET',notices,undefined,2)).data.some(n=>n.task_id===newTask.id),false,'no announcement for mapped task')
+  check((await call('GET',tasks,undefined,3)).data.tasks.some(t=>t.id===newTask.id&&t.mine),true,'personal queue')
+  const sample={staffId,kind:'document',title:'Test',description:'local',dueDate:'2027-01-01',details:{reference:'DOC-01'},previousId:null,findingId:null}
+  check((await post('cases',sample,2)).status,403,'viewer cannot create workflow')
+  const doc=(await post('cases',sample)).data
+  check(Boolean(doc.id),true,'create document')
+  const act=(event,version,who,taskId=doc.id)=>post('steps',{taskId,event,version,note:'proof-123'},who)
+  check((await act('submit',1,1)).status,403,'only assignee submits')
+  check((await act('submit',1,3)).status,200,'submit evidence')
+  check((await act('approve',2,3)).status,403,'no self approval')
+  check((await act('return',2,1)).status,200,'return with reason')
+  check((await act('submit',3,3)).status,200,'resubmit')
+  check((await act('approve',2,1)).status,409,'old approval refused')
+  check((await call('PATCH',tasks+'/'+doc.id,{version:1,status:'done'},1)).status,409,'cannot bypass approval')
+  check((await act('approve',4,1)).status,200,'independent approval')
+  check((await act('read',5,3)).status,200,'document read receipt')
+  check((await act('read',5,3)).status,409,'receipt cannot be duplicated')
+  check((await act('respond',5,3)).status,409,'document is not a survey')
+  check((await post('cases',{...sample,previousId:doc.id})).status,200,'new document revision')
+  check((await post('cases',{...sample,previousId:doc.id})).status,409,'no duplicate revision')
+  check((await act('archive',5,1)).status,200,'archive without deleting')
+  check((await call('GET',tasks+'/'+doc.id+'/timeline',undefined,1)).data.length,8,'timeline keeps evidence and return')
+  check((await call('GET',directorPath+'/tasks/'+doc.id+'/timeline',undefined,1)).data.length,0,'foreign timeline invisible')
+  for(const [kind,details] of Object.entries({risk:{probability:4,impact:5},goal:{target:100,actual:87},meeting:{decision:'test'},training:{subject:'test'},asset:{serial:'test'},purchase:{amount:15},contract:{vendor:'test',amount:12},approval:{subject:'test'},maintenance:{equipment:'test'},survey:{question:'test'}})){
+    const created=await post('cases',{...sample,kind,details})
+    check(created.status,200,kind+' created')
+    if(['training','survey'].includes(kind)){
+      const id=created.data.id
+      await act('submit',1,3,id)
+      await act('approve',2,1,id)
+      check((await act(kind==='training'?'attend':'respond',3,3,id)).status,200,'participation '+kind)
+    }
+  }
+  check(await fingerprint(),baseline,'all workflow types preserve existing records')
+  const qualityRun=(await post('audits',{sourceId:'destek-kalite',department:'Test followup',scope:'Test',fieldworkDate:'2026-12-12',inspectorLabel:'Test'})).data
+  const issue=(await call('PUT',prefix+`/audits/${qualityRun.id}/answers`,{sourceQuestionId:q.id,answer:'Hayır',finding:{findingText:'Missing',ownerLabel:'Test',actionText:'Pending'}},1)).data.finding
+  const action={...sample,kind:'quality',findingId:issue.id,details:{cause:'test'}}
+  const corrective=[(await post('cases',action)).data,(await post('cases',action)).data]
+  check((await call('GET',summary,undefined,1)).data.actions,2,'two independent actions without double counting')
+  const recheck=()=>post('findings/'+issue.id+'/recheck',{actionText:'Fixed',recheckEvidenceReference:'Ref123',recheckedByLabel:'Reviewer',recheckResult:'passed'})
+  for(const task of corrective){
+    check((await recheck()).status,409,'cannot close with pending actions')
+    check((await act('submit',1,3,task.id)).status,200,'send action')
+    check((await act('approve',2,1,task.id)).status,200,'verify action')
+  }
+  check((await recheck()).status,200,'existing audit review works after actions')
+  const child=(await post('tasks',{...taskBody,parentId:newTask.id})).data
+  const dependent=(await post('tasks',{...taskBody,dependsOn:newTask.id})).data
+  const finish=id=>call('PATCH',tasks+'/'+id,{version:1,status:'done'},3)
+  check((await finish(newTask.id)).status,409,'open child prevents premature completion')
+  check((await finish(dependent.id)).status,409,'pending prerequisite')
+  check((await finish(child.id)).status,200,'child completion')
+  check((await finish(newTask.id)).status,200,'parent completion')
+  check((await finish(dependent.id)).status,200,'dependent now allowed')
+  const recurring=(await post('tasks',{...taskBody,title:'Repeat',dueDate:'2026-12-30',repeatDays:7})).data
+  check((await finish(recurring.id)).status,200,'weekly completion')
+  check((await finish(recurring.id)).status,409,'no replay')
+  check((await call('GET',tasks,undefined,3)).data.tasks.filter(t=>t.title==='Repeat'&&t.due==='2027-01-06').length,1,'single next occurrence')
+  const exp={periodMonth:'2026-01-01',category:'test',kind:'Gider',amount:100}
+  check(model([exp],[],2026,2,0).forecast,null,'no forecast with missing months')
+  check(model([exp],[],2026,1,0).forecast,1200,'annual estimate')
+  check(model([exp],[{...exp,amount:120}],2026,1,0).rows[0].gap,-20,'budget difference')
+  const digest=async()=>Promise.all(['operation_history','operation_tasks','operation_targets','operation_schedules','operation_links','operation_steps','operation_cases','operation_notices','operation_reads'].map(async table=>(await query(`select md5(string_agg(to_jsonb(t)::text,'' order by to_jsonb(t)::text)) as hash from ${table} t`)).rows[0].hash))
+  const current=await digest()
+  const allBefore=await fingerprint()
+  await db.exec('reset role; begin;'+upgrade+'commit; set role hospital_api_test')
+  check(await digest(),current,'rerun preserves all task, notice and workflow fingerprints')
+  check(await fingerprint(),allBefore,'rerun preserves all protected legacy fingerprints')
+  check((await query("select has_table_privilege('public','institution_staff','SELECT') as exposed")).rows[0].exposed,false,'no public personnel grant')
   check(parseMoney('1.234,56'),1234.56,'Turkish amount format')
   check(parseMoney('1234.56'),1234.56,'decimal dot does not multiply amount by 100')
   check(parseMoney('1,234.56'),1234.56,'English grouped amount format')
   check(parseCsv('Tür;Kalem;Tutar\nGelir;"Kalem; açıklama";1234,56')[1],['Gelir','Kalem; açıklama','1234,56'],'CSV quotes and decimal comma preserved')
   check(questionsForRun(inventory.questions,{source_id:'destek-kalite'}).length,33,'audit scope has 33 questions rather than 311')
   check(auditSummary({a:{answer:'Evet'},b:{answer:'Hayır'}},[{id:'a',answerMeaning:'finding-status'},{id:'b'}]).score,0,'status questions do not inflate compliance')
+  clientAddress='127.0.9.9'
+  const personPath=prefix+'/personnel/'+staffId
+  const grantPath=personPath+'/access'
+  const assignment=(await call('POST',personPath+'/assignments',{assignmentKey:'quality',assignmentLabel:'Kalite'},1)).data
+  const receiptTask=await call('POST',tasks,{title:'Okundu testi',staffId,priority:'normal'},1)
+  const markBody={id:receiptTask.data.id,version:receiptTask.data.version}
+  const grant={assignmentId:assignment.id,permissions:['tasks','ack'],action:'create'}
+  check((await call('POST',grantPath,grant,3)).status,403,'staff cannot issue accounts')
+  check((await call('POST',directorPath+'/personnel/'+staffId+'/access',grant,2)).status,404,'cross hospital personnel denied')
+  check((await call('POST',grantPath,{...grant,permissions:['admin']},1)).status,400,'only limited modules')
+  const issued=await call('POST',grantPath,grant,1)
+  check(issued.status,200,'manager generates staff credentials')
+  const {username, password:temp}=issued.data
+  check(!!username&&temp.length>=12,true,'generated username and temporary password')
+  check((await call('GET',grantPath,undefined,1)).data.password,undefined,'temporary password not redisplayed')
+  check((await call('POST',grantPath,grant,1)).status,409,'no duplicate accounts')
+  const signIn=async(pass)=>call('POST','/auth/login',{email:username,password:pass})
+  const start=await signIn(temp)
+  check(start.data.enrollmentRequired,true,'staff MFA enrollment required')
+  const verify=await call('POST','/auth/mfa/verify',{challenge:start.data.challenge,code:generateSync({secret:start.data.manualSecret})})
+  check(verify.status,200,'staff MFA works')
+  const staffIndex=tokens.push(verify.data.accessToken)-1
+  const home=()=>call('GET','/staff/home',undefined,staffIndex)
+  check((await home()).data.change,true,'forced password change')
+  check((await home()).data.tasks,undefined,'data hidden before password change')
+  check((await call('POST','/staff/password',{current:temp,password},staffIndex)).status,200,'new password saved')
+  check((await signIn(temp)).status,401,'temporary password invalidated')
+  check((await signIn(password)).data.enrollmentRequired,false,'personal password requires existing MFA')
+  check((await call('GET','/me',undefined,staffIndex)).data.staffAccount,true,'staff routed to restricted portal')
+  check((await call('POST','/workspaces',{name:'Test',institutionType:'Test',fiscalYear:2026},staffIndex)).status,403,'staff cannot create institutions')
+  check((await call('GET',prefix+'/financial-records',undefined,staffIndex)).status,403,'full workspace denied')
+  check(Array.isArray((await home()).data.tasks),true,'tasks granted')
+  check((await call('POST','/staff/seen',{...markBody,id:ids[3]},staffIndex)).status,409,'foreign receipt refused')
+  check((await call('POST','/staff/seen',markBody,staffIndex)).status,200,'acknowledge assigned task')
+  check((await home()).data.tasks.some(t=>t.id===markBody.id&&t.seen),true,'read receipt displayed')
+  check(!!(await call('GET',tasks,undefined,1)).data.tasks.find(t=>t.id===markBody.id)?.staff_seen_at,true,'manager sees current receipt')
+  check((await home()).data.budget,undefined,'budget not granted')
+  check((await call('POST',grantPath,{...grant,action:'update',revision:1},1)).status,409,'stale revision refused')
+  const edit=await call('POST',grantPath,{...grant,action:'update',revision:2,permissions:['budget','quality','income','expense']},1)
+  check(edit.status,200,'change permissions')
+  const limited=(await home()).data
+  check((await call('POST','/staff/seen',markBody,staffIndex)).status,403,'receipt permission revoked')
+  check(limited.tasks,undefined,'revoked task scope')
+  check(['budget','quality','income','expense'].every(k=>Array.isArray(limited[k])),true,'permitted summary data')
+  const reset=await call('POST',grantPath,{...grant,action:'rotate',revision:3},1)
+  check(reset.status,200,'generate fresh password')
+  check((await home()).status,403,'old session blocked')
+  await query("update operation_staff_access set expires_at=now()-interval '1 minute' where staff_id=$1",[staffId])
+  check((await signIn(reset.data.password)).status,403,'temporary credential expired')
+  check((await call('POST',grantPath,{action:'disable',revision:4},1)).status,200,'director disables account')
+  check((await signIn(reset.data.password)).status,403,'disabled access rejected')
   console.log(`HTTP and data preservation workflows passed: ${checks} checks.`)
 } finally { if(app) await app.close(); await db.close() }

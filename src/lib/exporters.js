@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx'
 import { auditSummary, questionsForRun } from './audit-model'
 
 function autoCols(rows) {
@@ -9,7 +8,7 @@ function autoCols(rows) {
   }))
 }
 
-function appendSheet(wb, name, rows) {
+function appendSheet(XLSX, wb, name, rows) {
   const safeRows = rows.length ? rows : [{ Bilgi: 'Bu bölümde henüz kayıt bulunmuyor.' }]
   const ws = XLSX.utils.json_to_sheet(safeRows)
   ws['!cols'] = autoCols(safeRows)
@@ -28,12 +27,13 @@ function esc(str) {
     .replaceAll('"', '&quot;')
 }
 
-export function exportFinancialExcel({ institution, records, periodLabel }) {
+export async function exportFinancialExcel({ institution, records, periodLabel }) {
+  const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
   const income = records.filter(r => r.kind === 'Gelir').reduce((s, r) => s + Number(r.amount), 0)
   const expense = records.filter(r => r.kind === 'Gider').reduce((s, r) => s + Number(r.amount), 0)
 
-  appendSheet(wb, 'Özet', [
+  appendSheet(XLSX, wb, 'Özet', [
     { Alan: 'Kurum', Değer: institution?.name || '-' },
     { Alan: 'Kurum Tipi', Değer: institution?.type || '-' },
     { Alan: 'Dönem', Değer: periodLabel },
@@ -44,7 +44,7 @@ export function exportFinancialExcel({ institution, records, periodLabel }) {
     { Alan: 'Oluşturma Tarihi', Değer: new Date().toLocaleString('tr-TR') },
   ])
 
-  appendSheet(
+  appendSheet(XLSX,
     wb,
     'Gelir-Gider Kayıtları',
     records.map(r => ({
@@ -61,7 +61,8 @@ export function exportFinancialExcel({ institution, records, periodLabel }) {
   XLSX.writeFile(wb, `hastane-gelir-gider-${fileDate()}.xlsx`)
 }
 
-export function exportBudgetExcel({ institution, budgets, records, periodLabel }) {
+export async function exportBudgetExcel({ institution, budgets, records, periodLabel }) {
+  const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
   const names = [...new Set([...budgets.map(b => b.category), ...records.filter(r => r.kind === 'Gider').map(r => r.category)])]
   const comparison = names.map(name => {
@@ -76,8 +77,8 @@ export function exportBudgetExcel({ institution, budgets, records, periodLabel }
     }
   })
 
-  appendSheet(wb, 'Bütçe-Gerçekleşen', comparison)
-  appendSheet(
+  appendSheet(XLSX, wb, 'Bütçe-Gerçekleşen', comparison)
+  appendSheet(XLSX,
     wb,
     'Bütçe Kalemleri',
     budgets.map(b => ({
@@ -90,12 +91,13 @@ export function exportBudgetExcel({ institution, budgets, records, periodLabel }
   XLSX.writeFile(wb, `hastane-butce-${periodLabel.replace(/\s+/g, '-')}-${fileDate()}.xlsx`)
 }
 
-export function exportAuditExcel({ institution, run, answers, questions }) {
+export async function exportAuditExcel({ institution, run, answers, questions }) {
+  const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
   questions = questionsForRun(questions, run)
   const { yes, no, ud, score } = auditSummary(answers, questions)
 
-  appendSheet(wb, 'Denetim Özeti', [
+  appendSheet(XLSX, wb, 'Denetim Özeti', [
     { Alan: 'Kurum', Değer: institution?.name || '-' },
     { Alan: 'Birim / Bölüm', Değer: run?.department || '-' },
     { Alan: 'Kapsam', Değer: run?.scope || '-' },
@@ -107,7 +109,7 @@ export function exportAuditExcel({ institution, run, answers, questions }) {
     { Alan: 'Uyum Oranı (%)', Değer: score === null ? 'Hesaplanamaz' : Number(score.toFixed(1)) },
   ])
 
-  appendSheet(
+  appendSheet(XLSX,
     wb,
     'Sorular ve Bulgular',
     questions.map(q => {
@@ -132,13 +134,14 @@ export function exportAuditExcel({ institution, run, answers, questions }) {
   XLSX.writeFile(wb, `hastane-denetim-${fileDate()}.xlsx`)
 }
 
-export function exportFinanceAndBudgetExcel({ institution, records, budgets, periodLabel }) {
+export async function exportFinanceAndBudgetExcel({ institution, records, budgets, periodLabel }) {
+  const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
   const income = records.filter(r => r.kind === 'Gelir').reduce((s, r) => s + Number(r.amount), 0)
   const expense = records.filter(r => r.kind === 'Gider').reduce((s, r) => s + Number(r.amount), 0)
   const budgetTotal = budgets.reduce((s, b) => s + Number(b.amount), 0)
 
-  appendSheet(wb, 'Mali Özet', [
+  appendSheet(XLSX, wb, 'Mali Özet', [
     { Alan: 'Kurum', Değer: institution?.name || '-' },
     { Alan: 'Dönem', Değer: periodLabel },
     { Alan: 'Toplam Gelir (TL)', Değer: income },
@@ -149,7 +152,7 @@ export function exportFinanceAndBudgetExcel({ institution, records, budgets, per
     { Alan: 'Oluşturma Tarihi', Değer: new Date().toLocaleString('tr-TR') },
   ])
 
-  appendSheet(
+  appendSheet(XLSX,
     wb,
     'Gelir-Gider Kayıtları',
     records.map(r => ({
@@ -164,7 +167,7 @@ export function exportFinanceAndBudgetExcel({ institution, records, budgets, per
   )
 
   const names = [...new Set([...budgets.map(b => b.category), ...records.filter(r => r.kind === 'Gider').map(r => r.category)])]
-  appendSheet(
+  appendSheet(XLSX,
     wb,
     'Bütçe-Gerçekleşen',
     names.map(name => {
@@ -183,13 +186,14 @@ export function exportFinanceAndBudgetExcel({ institution, records, budgets, per
   XLSX.writeFile(wb, `hastane-mali-butce-raporu-${fileDate()}.xlsx`)
 }
 
-export function exportAllAuditsExcel({ institution, payload }) {
+export async function exportAllAuditsExcel({ institution, payload }) {
+  const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
   const runs = payload.auditRuns || []
   const answers = payload.auditAnswers || []
   const findings = payload.findings || []
 
-  appendSheet(wb, 'Denetim Oturumları', runs.map(r => ({
+  appendSheet(XLSX, wb, 'Denetim Oturumları', runs.map(r => ({
     'Denetim ID': r.id,
     Kurum: institution?.name || '-',
     Birim: r.department,
@@ -199,7 +203,7 @@ export function exportAllAuditsExcel({ institution, payload }) {
     Durum: r.status,
   })))
 
-  appendSheet(wb, 'Denetim Yanıtları', answers.map(a => ({
+  appendSheet(XLSX, wb, 'Denetim Yanıtları', answers.map(a => ({
     'Denetim ID': a.audit_run_id,
     'Soru ID': a.source_question_id,
     Yanıt: a.answer,
@@ -208,7 +212,7 @@ export function exportAllAuditsExcel({ institution, payload }) {
     Not: a.note || '',
   })))
 
-  appendSheet(wb, 'Bulgular', findings.map(f => ({
+  appendSheet(XLSX, wb, 'Bulgular', findings.map(f => ({
     'Denetim ID': f.audit_run_id,
     'Bulgu ID': f.id,
     'Soru ID': f.source_question_id,
@@ -223,7 +227,8 @@ export function exportAllAuditsExcel({ institution, payload }) {
   XLSX.writeFile(wb, `hastane-denetim-kalite-raporu-${fileDate()}.xlsx`)
 }
 
-export function exportFullWorkspaceExcel({ institution, payload }) {
+export async function exportFullWorkspaceExcel({ institution, payload }) {
+  const XLSX = await import('xlsx')
   const wb = XLSX.utils.book_new()
   const records = payload.financialRecords || []
   const budgets = payload.budgets || []
@@ -234,7 +239,7 @@ export function exportFullWorkspaceExcel({ institution, payload }) {
   const income = records.filter(r => !r.voided_at && r.event_type === 'Gelir').reduce((s, r) => s + Number(r.amount), 0)
   const expense = records.filter(r => !r.voided_at && r.event_type === 'Gider').reduce((s, r) => s + Number(r.amount), 0)
 
-  appendSheet(wb, 'Yönetici Özeti', [
+  appendSheet(XLSX, wb, 'Yönetici Özeti', [
     { Alan: 'Kurum Adı', Değer: payload.workspace?.name || institution?.name || '-' },
     { Alan: 'Kurum Tipi', Değer: payload.workspace?.institution_type || institution?.type || '-' },
     { Alan: 'Mali Yıl', Değer: payload.workspace?.fiscal_year || institution?.fiscalYear || '-' },
@@ -248,7 +253,7 @@ export function exportFullWorkspaceExcel({ institution, payload }) {
     { Alan: 'Açık Bulgu Adedi', Değer: findings.filter(f => f.status !== 'closed').length },
   ])
 
-  appendSheet(wb, 'Finansal Kayıtlar', records.map(r => ({
+  appendSheet(XLSX, wb, 'Finansal Kayıtlar', records.map(r => ({
     'Kayıt ID': r.id,
     Durum: r.status,
     'İptal Gerekçesi': r.void_reason || '',
@@ -262,7 +267,7 @@ export function exportFullWorkspaceExcel({ institution, payload }) {
     Durum: r.status,
   })))
 
-  appendSheet(wb, 'Bütçe Planı', budgets.map(b => ({
+  appendSheet(XLSX, wb, 'Bütçe Planı', budgets.map(b => ({
     'Bütçe ID': b.id,
     'Arşiv Tarihi': b.archived_at || '',
     Dönem: b.period_month,
@@ -270,7 +275,7 @@ export function exportFullWorkspaceExcel({ institution, payload }) {
     'Tutar (TL)': Number(b.amount),
   })))
 
-  appendSheet(wb, 'Denetim Oturumları', runs.map(r => ({
+  appendSheet(XLSX, wb, 'Denetim Oturumları', runs.map(r => ({
     'Denetim ID': r.id,
     'Arşiv Tarihi': r.archived_at || '',
     Birim: r.department,
@@ -280,7 +285,7 @@ export function exportFullWorkspaceExcel({ institution, payload }) {
     Durum: r.status,
   })))
 
-  appendSheet(wb, 'Denetim Yanıtları', answers.map(a => ({
+  appendSheet(XLSX, wb, 'Denetim Yanıtları', answers.map(a => ({
     'Denetim ID': a.audit_run_id,
     'Soru ID': a.source_question_id,
     Yanıt: a.answer,
@@ -289,7 +294,7 @@ export function exportFullWorkspaceExcel({ institution, payload }) {
     Not: a.note || '',
   })))
 
-  appendSheet(wb, 'Bulgular', findings.map(f => ({
+  appendSheet(XLSX, wb, 'Bulgular', findings.map(f => ({
     'Denetim ID': f.audit_run_id,
     'Bulgu ID': f.id,
     'Soru ID': f.source_question_id,
@@ -301,12 +306,12 @@ export function exportFullWorkspaceExcel({ institution, payload }) {
     'Tekrar Kontrol': f.recheck_due_date || '',
   })))
 
-  appendSheet(wb, 'Mali Revizyon Geçmişi', (payload.recordRevisions || []).map(r => ({
+  appendSheet(XLSX, wb, 'Mali Revizyon Geçmişi', (payload.recordRevisions || []).map(r => ({
     'Revizyon ID': r.id, 'Kayıt ID': r.entity_id, İşlem: r.operation,
     'İşlemi Yapan ID': r.actor_id, Tarih: r.occurred_at,
     Önce: JSON.stringify(r.before_state), Sonra: JSON.stringify(r.after_state),
   })))
-  appendSheet(wb, 'Denetim İşlem Geçmişi', (payload.auditEvents || []).map(r => ({
+  appendSheet(XLSX, wb, 'Denetim İşlem Geçmişi', (payload.auditEvents || []).map(r => ({
     'Denetim ID': r.audit_run_id, İşlem: r.event_type, 'İşlemi Yapan ID': r.actor_id,
     Tarih: r.occurred_at, Ayrıntı: JSON.stringify(r.details),
   })))

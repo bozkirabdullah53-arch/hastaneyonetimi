@@ -1,0 +1,18 @@
+.access-card{display:grid;gap:14px;max-height:90dvh;overflow:auto;overflow-wrap:anywhere}
+.access-card fieldset{min-width:0;border:1px solid var(--border);border-radius:12px;padding:12px}
+.access-card fieldset label{display:flex;align-items:center;gap:10px;min-height:38px;cursor:pointer}
+.access-card input[type=checkbox]{width:18px;height:18px;accent-color:var(--brand)}
+.access-card select,.access-card input[type=password]{display:block;width:100%;min-height:44px;margin-top:6px;padding:8px;background:var(--bg-subtle);border:1px solid var(--border);border-radius:10px;color:inherit;font-size:16px}
+.access-card dd{margin:5px 0 14px;padding:12px;font:600 16px monospace;background:var(--bg);user-select:all}
+.access-card .detail-actions{display:flex;flex-wrap:wrap}
+.staff-home{max-width:840px;margin:auto;padding:clamp(14px,4vw,38px);overflow-wrap:anywhere}
+.staff-home header,.staff-line{display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:14px 0}
+.staff-home header,.staff-home h1{margin-bottom:22px}
+.staff-home .panel{margin-top:18px}
+
+.staff-tasks input{width:100%;min-width:0;padding:12px;border:1px solid var(--border);border-radius:10px;background:transparent;color:inherit;font:inherit;margin:16px 0}
+.staff-tasks [role=group]{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.staff-tasks button[aria-pressed=true]{background:#096963;color:white;border-color:#096963}
+.staff-tasks .staff-line div{flex:1 1 190px;min-width:0}
+.staff-tasks small{display:block;margin-top:6px}
+.staff-tasks [role=status]{font-size:.9rem}

@@ -1,0 +1,24 @@
+.app-shell .sidebar{overflow:hidden;height:100dvh}
+.sidebar>nav{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.sidebar>nav>*{flex-shrink:0}
+.nav-group{padding:12px 12px 4px;font-size:10px;text-transform:uppercase;letter-spacing:1.2px;color:var(--text-muted);font-weight:700}
+.sidebar .nav-item{min-height:36px;padding-block:8px}
+.sidebar .sidebar-foot{padding-top:8px}
+.sidebar .sidebar-foot .security{display:none}
+.staff-page .staff-grid{grid-template-columns:minmax(0,1fr)}
+.staff-page .staff-drawer{display:flex;justify-content:flex-end;align-items:stretch;padding:0}
+.staff-drawer .staff-side{display:block;position:static;width:min(100%,440px);height:100%;overflow:auto;background:var(--bg);padding:20px}
+.staff-drawer .staff-bulk{margin-top:16px}
+.staff-drawer .two-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.staff-drawer input{max-width:100%;min-width:0}
+.staff-actions label{cursor:pointer}
+@media(min-width:761px){
+.compact-nav .sidebar{width:80px;padding-inline:10px}
+.compact-nav .main{margin-left:80px;width:calc(100% - 80px)}
+.compact-nav :is(.nav-group,.nav-item span,.nav-item i,.user-label,.brand-home div,.workspace div:not(.workspace-icon),.workspace>svg,.ws-switch,.sidebar-admin-btn){display:none}
+.compact-nav :is(.nav-item,.workspace,.brand,.user){justify-content:center;padding-inline:0}
+.compact-nav .user{flex-direction:column}
+}
+@media(max-width:760px){.app-shell .collapse-menu{display:none}.sidebar .nav-item{min-height:42px}}
+@media(max-height:580px){.sidebar .brand,.sidebar .workspace{padding-block:4px}.sidebar .sidebar-foot .sidebar-admin-btn{margin-block:2px;padding-block:4px}.sidebar .user{padding-top:3px}.sidebar .avatar{display:none}}
+

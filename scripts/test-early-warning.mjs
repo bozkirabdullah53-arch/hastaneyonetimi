@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict'
+import {warnings} from '../src/lib/early-warning.js'
+const row=(month,amount=100)=>({kind:'Gider',category:'Su',periodMonth:'2026-'+String(month).padStart(2,'0')+'-01',amount})
+const plan=Array.from({length:12},(_,i)=>row(i+1))
+const run=(r,p=plan,m=4,d='2026-04-15')=>warnings(r,p,2026,m,d)
+const past=[row(1,120),row(2,120),row(3,120)]
+assert.equal(run(past).projection,144000)
+assert.equal(run([...past,row(4,200)]).projection,152000)
+assert.equal(run([...past,row(4,2),row(5,9999)]).projection,144000)
+assert.equal(run(past.slice(1)).projection,null)
+assert.equal(run(past,plan.slice(1)).projection,null)
+assert.equal(run(past,plan,2).projection,null)
+assert.equal(run(plan,plan,12,'2027-01-01').projection,null)
+assert.equal(run([row(1,90)],plan,1).signals[0].type,'near')
+assert.equal(run([row(1,100)],plan,1).signals[0].type,'full')
+assert.equal(run([row(1,100.01)],plan,1).signals[0].amount,1)
+assert.equal(run(past,plan.slice(1)).signals.find(s=>s.type==='missing').amount,12000)
+assert.equal(run([{...row(1),kind:'Gelir'},row(1,0.1),row(1,0.2)]).actual,30)
+assert.equal(run(past,plan,4,'2025-12-01').actual,0)
+console.log('early warning OK')

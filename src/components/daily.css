@@ -1,0 +1,12 @@
+
+.daily{padding:clamp(12px,2vw,24px);border:1px solid var(--border);border-radius:18px;background:linear-gradient(140deg,#009c940d,transparent);margin-bottom:18px;min-width:0;overflow-wrap:anywhere}
+.daily-tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(125px,100%),1fr));gap:8px;margin:16px 0}
+.daily button{font:inherit;color:inherit;cursor:pointer;background:transparent;text-align:left}
+.daily-tabs button{border:1px solid var(--border);padding:12px;border-radius:12px;font-size:14px}
+.daily-tabs button[aria-pressed=true]{background:#076963;color:white}
+.daily-tabs strong{display:block;font-size:24px;margin-top:6px}
+.daily-item{width:100%;display:flex;align-items:center;gap:12px;border:0;border-top:1px solid var(--border);padding:14px 0;flex-wrap:wrap}
+.daily-item:hover{background:#0a998411}
+.daily-item span:first-child{flex:1 1 200px;min-width:0}
+.daily small{display:block;margin:5px 0}
+.daily p{font-size:14px;margin:8px 0}

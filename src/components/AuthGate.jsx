@@ -1,6 +1,7 @@
+import './signup.css'
 import React, { useState } from 'react'
 import { Activity, ArrowRight, CheckCircle2, Eye, EyeOff, Lock, ShieldCheck } from 'lucide-react'
-import { enrollAuthenticator, listPublicInstitutions, login, messageFor, privateApiConfigured, registerMembership, verifyAuthenticator, verifyMembershipEmail } from '../lib/private-api'
+import { enrollAuthenticator, login, messageFor, privateApiConfigured, registerMembership, verifyAuthenticator, verifyMembershipEmail } from '../lib/private-api'
 
 export function AuthGate({ onAuthenticated }) {
   const configured = privateApiConfigured
@@ -11,14 +12,9 @@ export function AuthGate({ onAuthenticated }) {
   const [showPassword, setShowPassword] = useState(false)
   const [firstName, setFirstName] = useState('')
   const [surname, setSurname] = useState('')
-  const [workspaceId, setWorkspaceId] = useState('')
-  const [institutions, setInstitutions] = useState([])
-  const [requestedRole, setRequestedRole] = useState('viewer')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [mfa, setMfa] = useState(null)
-
-  React.useEffect(() => { if (mode === 'signup') listPublicInstitutions().then(setInstitutions).catch(() => {}) }, [mode])
 
   async function submit(event) {
     event.preventDefault()
@@ -27,12 +23,22 @@ export function AuthGate({ onAuthenticated }) {
     try {
       if (!configured) throw new Error('Güvenli API adresi yapılandırılmadı.')
       if (mode === 'signup') {
-        const result = await registerMembership({ email, password, firstName, surname, workspaceId, requestedRole })
+        if (!firstName.trim() || !surname.trim()) {
+          setMessage('Lütfen adınızı ve soyadınızı girin.')
+          return
+        }
+        const result = await registerMembership({
+          email: email.trim(), password, firstName: firstName.trim(), surname: surname.trim()
+        })
+        setPassword('')
+        setShowPassword(false)
+        setFirstName('')
+        setSurname('')
         if (result.challenge) {
           setMfa(result)
           return
         }
-        setMessage(result.message || 'Üyeliğiniz oluşturuldu. Giriş yapabilirsiniz.')
+        setMessage(result.status === 'pending' ? 'Başvurunuz alındı. Yönetici onayından sonra giriş yapabilirsiniz.' : result.message || 'Başvurunuz alındı.')
         setMode('signin')
         return
       }
@@ -71,9 +77,9 @@ export function AuthGate({ onAuthenticated }) {
   }
 
   return (
-    <div className="auth-screen">
+    <div className={mode === 'signup' ? 'auth-screen signup' : 'auth-screen'}>
       <div className="auth-split">
-        <aside className="auth-hero">
+         {mode !== 'signup' && <aside className="auth-hero">
           <div>
             <div className="auth-brand">
               <span><Activity size={20} /></span>
@@ -93,46 +99,47 @@ export function AuthGate({ onAuthenticated }) {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: 'rgba(241,245,249,0.72)' }}>
             <Lock size={14} /><span>TLS 1.3 · PostgreSQL İzole Mimari</span>
           </div>
-        </aside>
+        </aside>}
 
         <section className="auth-card">
-          <p className="eyebrow">ÖZEL HASTANE ÇALIŞMA ALANI</p>
+          <p className="eyebrow">HASTANE YÖNETİM MERKEZİ</p>
           <h1>
             {!configured
               ? 'Güvenli sunucu bağlantısı gerekli'
               : mode === 'signup'
-                ? 'Üyelik başvurusu'
+                ? 'Yönetici başvurusu'
                 : mode === 'verify'
                   ? 'E-posta doğrulaması'
                   : 'Hesabınıza giriş yapın'}
           </h1>
           <p className="auth-description">
             {mode === 'signup'
-              ? 'Başvurunuz global yönetici onayına iletilir. Onaydan sonra Google Authenticator ile güvenle giriş yapabilirsiniz.'
+              ? 'Yalnızca hastane yöneticileri ve müdürleri başvurabilir. Personel hesaplarını yöneticiler oluşturur.'
               : 'Onaylı hesabınızla giriş yaparak özel hastane çalışma alanınıza erişebilirsiniz.'}
           </p>
           {!configured ? (
             <div className="auth-message warning">Kendi sunucunuzdaki güvenli API henüz yayınlanmadı.</div>
           ) : (
-            <form onSubmit={submit}>
+            <form key={mode} autoComplete={mode === 'signup' ? 'off' : 'on'} onSubmit={submit}>
               {mode === 'signup' && (
                 <>
-                  <label>Ad<input value={firstName} onChange={e => setFirstName(e.target.value)} autoComplete="given-name" required /></label>
-                  <label>Soyad<input value={surname} onChange={e => setSurname(e.target.value)} autoComplete="family-name" required /></label>
-                  <label>Kurum / hastane<select value={workspaceId} onChange={e => setWorkspaceId(e.target.value)} required><option value="">Kurum seçin</option>{institutions.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-                  <label>Başvuru rolü<select value={requestedRole} onChange={e => setRequestedRole(e.target.value)}><option value="viewer">Personel / görüntüleme</option><option value="editor">Yetkili personel</option><option value="hospital_director">Hastane / kurum müdürü</option></select></label>
+                  <div className="signup-names">
+                    <label>Ad<input value={firstName} onChange={e => setFirstName(e.target.value)} autoComplete="section-apply given-name" required /></label>
+                    <label>Soyad<input value={surname} onChange={e => setSurname(e.target.value)} autoComplete="section-apply family-name" required /></label>
+                  </div>
                 </>
               )}
               {mode !== 'verify' && (
                 <>
-                  <label>E-posta<input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required /></label>
+                  <label>{mode === 'signup' ? 'E-posta' : 'E-posta veya kullanıcı adı'}<input type={mode === 'signup' ? 'email' : 'text'} autoCapitalize="none" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} name={mode === 'signup' ? 'applicant-email' : 'email'} autoComplete={mode === 'signup' ? 'section-apply email' : 'username'} required /></label>
                   <label>
-                    Parola
+                    {mode === 'signup' ? 'Yeni parola' : 'Parola'}
                     <div className="password-field">
                       <input
                         type={showPassword ? 'text' : 'password'}
                         value={password}
                         onChange={e => setPassword(e.target.value)}
+                        name={mode === 'signup' ? 'applicant-password' : 'password'}
                         minLength="12"
                         autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                         required
@@ -159,14 +166,14 @@ export function AuthGate({ onAuthenticated }) {
           )}
           {message && <div className="auth-message" role="status">{message}</div>}
           {configured && (
-            <button className="auth-switch" onClick={() => { setMessage(''); setMode(mode === 'signup' ? 'signin' : 'signup') }}>
-              {mode === 'signup' ? 'Giriş ekranına dön' : 'Üyelik başvurusu oluştur'}
+            <button className="auth-switch" disabled={busy} onClick={() => { setMessage(''); setPassword(''); setShowPassword(false); setEmail(''); setFirstName(''); setSurname(''); setMode(mode === 'signup' ? 'signin' : 'signup') }}>
+              {mode === 'signup' ? 'Giriş ekranına dön' : 'Yönetici başvurusu yap'}
             </button>
           )}
-          <div className="auth-security">
+          {mode !== 'signup' && <div className="auth-security">
             <ShieldCheck size={16} />
-            <span>Hastane verileri oda kimliğiyle ayrılır ve API tarafından yetkilendirilir.</span>
-          </div>
+            <span>Hesabınız iki adımlı doğrulamayla korunur.</span>
+          </div>}
         </section>
       </div>
     </div>
