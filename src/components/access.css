@@ -25,3 +25,10 @@
 .duty-entry .text-btn{color:#bd412e;min-height:44px}
 .duty-history{width:100%;padding:12px 0;overflow-wrap:anywhere}
 .duty-history summary{font-weight:600;cursor:pointer}
+
+.directory-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.directory-tabs button[aria-pressed=true]{background:#066962;color:white}
+.directory-status{display:inline-block;font-style:normal;font-size:12px;font-weight:700;background:var(--bg-subtle);padding:5px 9px;border-radius:10px;white-space:normal}
+.directory-status[data-state=active]{background:#ccfbf1;color:#115e59}
+.directory-status[data-state=disabled],.directory-status[data-state=expired]{background:#ffe4e6;color:#9f1239}
+.directory-status[data-state=temporary]{background:#fef3c7;color:#92400e}

@@ -85,7 +85,7 @@ export function operations(api, { pool, authenticate, withWorkspace, actorTransa
       where t.workspace_id=$1 order by t.updated_at desc`,[w,u])
     const staff = req.workspace.role==='viewer' ? [] : (await pool.query(`
       select id,exists(select from operation_links l join workspace_members m using(workspace_id,user_id) where l.workspace_id=$1 and l.staff_id=institution_staff.id and m.role<>'viewer') as assignable,concat_ws(' ',first_name,surname) as name,department from institution_staff
-      where workspace_id=$1 order by surname,first_name`,[w])).rows
+      where workspace_id=$1 and archived_at is null order by surname,first_name`,[w])).rows
     return {tasks:tasks.rows,staff}
   })
 
@@ -96,7 +96,7 @@ export function operations(api, { pool, authenticate, withWorkspace, actorTransa
       if(!parsed.success) return res.code(400).send({error:'invalid_task'})
       const b=parsed.data
       const result=await actorTransaction(u,async db=>{
-        if(b.staffId && !(await db.query('select id from institution_staff where workspace_id=$1 and id=$2',[w,b.staffId])).rowCount)
+        if(b.staffId && !(await db.query('select id from institution_staff where workspace_id=$1 and id=$2 and archived_at is null for share',[w,b.staffId])).rowCount)
           return {error:'invalid_staff',code:400}
         let task,schedule
         if(!editing){
@@ -142,7 +142,7 @@ export function operations(api, { pool, authenticate, withWorkspace, actorTransa
         }
         if(schedule?.repeat_days&&task.status==='done'){
           const next=(await db.query(`insert into operation_tasks(workspace_id,title,description,priority,staff_id,due_date,created_by)
-            select workspace_id,title,description,priority,staff_id,due_date+$3::int,$4 from operation_tasks where workspace_id=$1 and id=$2 returning *`,[w,task.id,schedule.repeat_days,u])).rows[0]
+            select workspace_id,title,description,priority,(select id from institution_staff where id=operation_tasks.staff_id and archived_at is null),due_date+$3::int,$4 from operation_tasks where workspace_id=$1 and id=$2 returning *`,[w,task.id,schedule.repeat_days,u])).rows[0]
           await db.query('insert into operation_schedules(workspace_id,task_id,repeat_days) values($1,$2,$3)',[w,next.id,schedule.repeat_days])
           await history(db,w,u,next)
           await notifyTask(db,w,next,'Tekrarlayan görev',assigned||u)

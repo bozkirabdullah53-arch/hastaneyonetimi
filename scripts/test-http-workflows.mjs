@@ -77,10 +77,7 @@ try {
   const ws = (await call('POST','/workspaces',{ name:'Test Hospital',institutionType:'Devlet hastanesi',fiscalYear:2026 },1)).data.id
   await query("insert into workspace_members(workspace_id,user_id,role) values($1,$2,'viewer'),($1,$3,'editor')",[ws,ids[2],ids[3]])
   const staffRows = [{ firstName:'Deneme',surname:'Personel',title:'Müdür',department:'Yönetim',nationalId:'11111111111',employeeCode:'P-001' }]
-  const staffImport = await call('POST',`/workspaces/${ws}/personnel/bulk`,{ rows:[{...staffRows[0],email:'staff@example.test',password}] },1)
-  check(staffImport.status,200,'owner can bulk add staff')
-  check((await call('GET',`/workspaces/${ws}/personnel`,undefined,1)).data.length,1,'staff list is workspace scoped')
-  check((await call('POST',`/workspaces/${ws}/personnel/bulk`,{ rows:[{...staffRows[0],email:'staff2@example.test',password}] },2)).status,403,'viewer cannot bulk add staff')
+  await query("insert into institution_staff(workspace_id,national_id,first_name,surname,source,created_by) values($1,'11111111111','Deneme','Personel','excel',$2)",[ws,ids[1]])
   const prefix = `/workspaces/${ws}`
   const record = { periodMonth:'2026-12-01',kind:'Gider',category:'Elektrik',amount:1234.56,unitName:'Test',measurementBasis:'accrual' }
   const inserted = await call('POST',prefix+'/financial-records',record,1)
@@ -133,7 +130,8 @@ try {
   const fingerprint = async () => {
     const state = {}
     for (const table of ['users','global_admins','workspace_members','institution_staff','financial_records','budgets','audit_runs','audit_answers','findings','record_revisions','audit_events']) {
-      state[table]=(await query(`select count(*)::int as n,md5(string_agg(to_jsonb(t)::text,'' order by to_jsonb(t)::text)) as digest from ${table} t`)).rows[0]
+      const row=table==='institution_staff'?"(to_jsonb(t)-'archive_revision'-'archive_changed_by'-'archived_at')":'to_jsonb(t)'
+      state[table]=(await query(`select count(*)::int as n,md5(string_agg(${row}::text,'' order by ${row}::text)) as digest from ${table} t`)).rows[0]
     }
     state.amount=(await query('select sum(amount) as total from financial_records')).rows[0].total
     return state
@@ -158,7 +156,7 @@ try {
   }
   const oldState=await oldHashes()
   const baseline = await fingerprint()
-  const upgrade = (await Promise.all(['010_operations.sql','011_workflows.sql','012_staff_access.sql','013_staff_actions.sql'].map(f=>readFile(new URL(f,migrationDir),'utf8')))).join('\n')
+  const upgrade = (await Promise.all(['010_operations.sql','011_workflows.sql','012_staff_access.sql','013_staff_actions.sql','014_staff_archive.sql'].map(f=>readFile(new URL(f,migrationDir),'utf8')))).join('\n')
   await db.exec('reset role; begin;'+upgrade+'commit;'+operationGrants+'set role hospital_api_test')
   check(await oldHashes(),oldState,'all five previous operations tables retain complete row fingerprints')
   check(await fingerprint(),baseline,'first transaction preserves seeded accounts, finance and audit data')
@@ -173,6 +171,11 @@ try {
   check((await call('GET',prefix+'/personnel',undefined,3)).status,403,'editor cannot manage personnel')
   check(await fingerprint(),baseline,'repeated migration preserves identities, finance totals, audits and staff')
   const tasks=prefix+'/tasks', notices=prefix+'/notifications', summary=prefix+'/operations'
+  const staffImport = await call('POST',`/workspaces/${ws}/personnel/bulk`,{ rows:[{...staffRows[0],email:'staff@example.test',password}] },1)
+  check(staffImport.status,200,'owner can bulk add staff')
+  check((await call('GET',`/workspaces/${ws}/personnel`,undefined,1)).data.length,1,'staff list is workspace scoped')
+  check((await call('POST',`/workspaces/${ws}/personnel/bulk`,{ rows:[{...staffRows[0],email:'staff2@example.test',password}] },2)).status,403,'viewer cannot bulk add staff')
+  const afterImport=await fingerprint()
   const staffId=(await call('GET',prefix+'/personnel',undefined,1)).data[0].id
   const taskBody={title:'Kontrol',staffId,dueDate:'2020-01-01',priority:'urgent'}
   check((await call('POST',tasks,taskBody,2)).status,403,'viewer cannot create tasks')
@@ -216,7 +219,7 @@ try {
   check((await call('GET','/admin/operation-notices')).status,200,'global announcements available')
   await db.exec('reset role; begin;'+upgrade+'commit; set role hospital_api_test')
   check((await query('select count(*)::int as n from operation_history where task_id=$1',[made.data.id])).rows[0].n,4,'populated task history survives migration')
-  check(await fingerprint(),baseline,'operations preserve all legacy fingerprints, financial sum and audit count')
+  check(await fingerprint(),afterImport,'operations preserve all legacy fingerprints, financial sum and audit count')
   const exported = await call('GET',prefix+'/export',undefined,1)
   check(exported.data.financialRecords.length,3,'export includes voided financial history')
   check(exported.data.auditRuns.length,2,'export includes archived audits')
@@ -269,7 +272,7 @@ try {
       check((await act(kind==='training'?'attend':'respond',3,3,id)).status,200,'participation '+kind)
     }
   }
-  check(await fingerprint(),baseline,'all workflow types preserve existing records')
+  check(await fingerprint(),afterImport,'all workflow types preserve existing records')
   const qualityRun=(await post('audits',{sourceId:'destek-kalite',department:'Test followup',scope:'Test',fieldworkDate:'2026-12-12',inspectorLabel:'Test'})).data
   const issue=(await call('PUT',prefix+`/audits/${qualityRun.id}/answers`,{sourceQuestionId:q.id,answer:'Hayır',finding:{findingText:'Missing',ownerLabel:'Test',actionText:'Pending'}},1)).data.finding
   const action={...sample,kind:'quality',findingId:issue.id,details:{cause:'test'}}
@@ -397,6 +400,25 @@ try {
   check((await call('GET',personPath+'/assignments?history=1',undefined,1)).data.some(d=>d.id===assignment.id&&!!d.revoked_at),true,'old assignment preserved')
   check((await signIn(reopened.data.password)).status,403,'no implicit reactivation')
   check((await query('select count(*) as n from operation_staff_receipts')).rows,beforeReceipt,'receipts preserved')
+  const archiveStaff=(archived,revision,user=1,path=personPath)=>call('POST',path+'/archive',{archived,revision},user)
+  const directory=async()=> (await call('GET',prefix+'/personnel?includeArchived=1',undefined,1)).data.find(s=>s.id===staffId)
+  check((await directory()).access_state,'disabled','disabled account labeled')
+  const rev=(await call('GET',grantPath,undefined,1)).data.revision
+  const liveAccount=await call('POST',grantPath,{...grant,assignmentId:reassigned.data.id,action:'rotate',revision:rev},1)
+  check((await directory()).access_state,'temporary','temporary password labeled')
+  check((await archiveStaff(true,0,2)).status,403,'viewer archive denied')
+  check((await archiveStaff(true,0,2,directorPath+'/personnel/'+staffId)).status,409,'cross institution archive denied')
+  check((await archiveStaff(true,0)).status,200,'archive staff')
+  check((await archiveStaff(true,0)).status,409,'stale archive denied')
+  check((await directory()).has_duty,false,'duties ended')
+  check((await directory()).access_state,'disabled','archived access disabled')
+  check((await call('GET',prefix+'/personnel',undefined,1)).data.length,0,'archived hidden')
+  check((await call('POST',tasks,taskBody,1)).status,400,'archived assignee refused')
+  check((await call('POST',personPath+'/assignments',{assignmentKey:'quality',assignmentLabel:'Kalite'},1)).status,404,'archived duties refused')
+  check((await archiveStaff(false,1)).status,200,'restore staff')
+  check((await directory()).access_state,'disabled','restored access remains disabled')
+  check((await signIn(liveAccount.data.password)).status,403,'restored staff cannot reuse password')
+  check(await oldHashes(),taskSnapshot,'archive retains tasks and history')
   const singlePath=directorPath+'/personnel'
   const one={firstName:'Test',surname:'Tek',title:'Memur',department:'Deneme'}
   const savedSingle=await call('POST',singlePath,{...one,email:'  Personel@Example.test  '},2)

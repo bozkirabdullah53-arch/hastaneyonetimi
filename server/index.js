@@ -558,7 +558,20 @@ await app.register(async api => {
   api.get('/workspaces/:workspaceId/personnel', { preHandler: authenticate }, (request, reply) =>
     withWorkspace(request, reply, async req => {
       if (!['owner', 'hospital_director'].includes(req.workspace.role)) return reply.code(403).send({ error: 'director_permission_required' })
-      return (await pool.query('select id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_at from institution_staff where workspace_id=$1 order by surname,first_name', [req.workspace.id])).rows
+      reply.header('Cache-Control','no-store')
+      return (await pool.query(`select s.id,s.national_id,s.first_name,s.surname,s.title,s.department,s.email,s.phone,
+        s.employee_code,s.source,s.created_at,s.archived_at,s.archive_revision,
+        exists(select 1 from institution_staff_assignments x where x.staff_id=s.id and x.workspace_id=s.workspace_id and x.revoked_at is null) as has_duty,
+        case when a.user_id is null then 'none'
+          when s.archived_at is not null or a.disabled or d.id is null or u.status<>'approved'
+            or u.email_verified_at is null or u.locked_until>now() then 'disabled'
+          when a.expires_at<=now() then 'expired' when a.expires_at is not null then 'temporary'
+          else 'active' end as access_state
+        from institution_staff s left join operation_staff_access a on a.staff_id=s.id and a.workspace_id=s.workspace_id
+        left join users u on u.id=a.user_id
+        left join institution_staff_assignments d on d.id=a.assignment_id and d.staff_id=s.id and d.workspace_id=s.workspace_id and d.revoked_at is null
+        where s.workspace_id=$1 and ($2::boolean or s.archived_at is null) order by s.surname,s.first_name`,
+        [req.workspace.id,req.query.includeArchived==='1'])).rows
     })
   )
 
@@ -573,7 +586,8 @@ await app.register(async api => {
         const created = []
         for (const row of rows) {
           if (!row?.firstName?.trim() || !row?.surname?.trim()) throw Object.assign(new Error('staff_name_required'), { statusCode: 400 })
-          const saved = await client.query(`insert into institution_staff(workspace_id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_by) values($1,nullif(trim($2),''),trim($3),trim($4),coalesce(trim($5),''),coalesce(trim($6),''),nullif(lower(trim($7)),''),nullif(trim($8),''),nullif(trim($9),''),'excel',$10) on conflict (workspace_id,national_id) do update set first_name=excluded.first_name,surname=excluded.surname,title=excluded.title,department=excluded.department,email=excluded.email,phone=excluded.phone,employee_code=excluded.employee_code,updated_at=now() returning id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_at`, [req.workspace.id,row.nationalId || '',row.firstName,row.surname,row.title || '',row.department || '',row.email || '',row.phone || '',row.employeeCode || '',req.auth.sub])
+          const saved = await client.query(`insert into institution_staff(workspace_id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_by) values($1,nullif(trim($2),''),trim($3),trim($4),coalesce(trim($5),''),coalesce(trim($6),''),nullif(lower(trim($7)),''),nullif(trim($8),''),nullif(trim($9),''),'excel',$10) on conflict (workspace_id,national_id) do update set first_name=excluded.first_name,surname=excluded.surname,title=excluded.title,department=excluded.department,email=excluded.email,phone=excluded.phone,employee_code=excluded.employee_code,updated_at=now() where institution_staff.archived_at is null returning id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_at`, [req.workspace.id,row.nationalId || '',row.firstName,row.surname,row.title || '',row.department || '',row.email || '',row.phone || '',row.employeeCode || '',req.auth.sub])
+          if(!saved.rowCount)throw Object.assign(new Error('archived_staff'),{statusCode:409})
           created.push(saved.rows[0])
         }
         await client.query('commit')
@@ -615,7 +629,7 @@ await app.register(async api => {
       const ids=[request.params.staffId,req.workspace.id]
       try{
         await db.query('begin')
-        if(!(await db.query('select id from institution_staff where id=$1 and workspace_id=$2 for update',ids)).rowCount){
+        if(!(await db.query('select id from institution_staff where id=$1 and workspace_id=$2 and archived_at is null for update',ids)).rowCount){
           await db.query('rollback')
           return reply.code(404).send({error:'staff_not_found'})
         }

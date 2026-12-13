@@ -1,7 +1,7 @@
 {
-  "releaseId": "20261213-revoke-v7",
-  "sourceSha256": "ccee183475e0cf1791037e6df0866cd4785ed65ad2c111843c8a53dd3c252b77",
-  "sourceTreeSha256": "ccee183475e0cf1791037e6df0866cd4785ed65ad2c111843c8a53dd3c252b77",
-  "builtAt": "2026-12-13T10:14:40.037Z",
-  "baseCommit": "b9da8a5ac5c5bd71cd0b98ee1c722fad323be218"
+  "releaseId": "20261213-archive-v8",
+  "sourceSha256": "c538c811786dd1567f1da8b4f69517d0e1037de1f3c4836184a992e17a4a2544",
+  "sourceTreeSha256": "c538c811786dd1567f1da8b4f69517d0e1037de1f3c4836184a992e17a4a2544",
+  "builtAt": "2026-12-13T16:33:22.859Z",
+  "baseCommit": "58b7da6db836d63d336f1c58729793cf4aa7c628"
 }

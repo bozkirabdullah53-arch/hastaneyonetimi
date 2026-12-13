@@ -12,7 +12,7 @@ export const staffName = value => /^p-[a-f0-9]{12}$/.test(value)
 export async function staffState(db,id) {
   const result = await db.query(`select a.*,d.assignment_label,w.name as institution,
       coalesce(a.expires_at <= now(),false) as expired
-    from operation_staff_access a join institution_staff s on s.id=a.staff_id and s.workspace_id=a.workspace_id
+    from operation_staff_access a join institution_staff s on s.id=a.staff_id and s.workspace_id=a.workspace_id and s.archived_at is null
     join institution_staff_assignments d on d.id=a.assignment_id and d.staff_id=s.id
       and d.workspace_id=s.workspace_id and d.revoked_at is null
     join workspaces w on w.id=a.workspace_id where a.user_id=$1 and not a.disabled`,[id])
@@ -55,6 +55,35 @@ export function staffRoutes(api,{pool,authenticate,withWorkspace,requireUuid,ran
         return {...duty.rows[0],accessClosed:!!account.rowCount}
       }catch(e){await db.query('rollback');throw e}finally{db.release()}
     }))
+  api.post('/workspaces/:workspaceId/personnel/:staffId/archive',{preHandler:authenticate},manager(async(req,reply)=>{
+    const {archived,revision}=req.body||{}
+    if(typeof archived!=='boolean'||!Number.isInteger(revision))return reply.code(400).send({error:'invalid_archive'})
+    const db=await pool.connect()
+    const ids=[req.workspace.id,req.params.staffId]
+    try{
+      await db.query('begin')
+      const changed=await db.query(`update institution_staff set archived_at=case when $3 then now() else null end,
+        archive_revision=archive_revision+1,archive_changed_by=$4,updated_at=now()
+        where workspace_id=$1 and id=$2 and archive_revision=$5 and (archived_at is null)=$3
+        returning id,archived_at,archive_revision`,[...ids,archived,req.auth.sub,revision])
+      if(!changed.rowCount){
+        await db.query('rollback')
+        return reply.code(409).send({error:'staff_changed'})
+      }
+      if(archived){
+        await db.query('update institution_staff_assignments set revoked_at=now() where workspace_id=$1 and staff_id=$2 and revoked_at is null',ids)
+        const account=await db.query(`update operation_staff_access set disabled=true,generation=generation+1,
+          revision=revision+1,updated_at=now(),managed_by=$3 where workspace_id=$1 and staff_id=$2 returning user_id`,[...ids,req.auth.sub])
+        if(account.rowCount){
+          const uid=[account.rows[0].user_id]
+          await db.query('update refresh_sessions set revoked_at=now() where user_id=$1 and revoked_at is null',uid)
+          await db.query('delete from auth_challenges where user_id=$1',uid)
+        }
+      }
+      await db.query('commit')
+      return changed.rows[0]
+    }catch(e){await db.query('rollback');throw e}finally{db.release()}
+  }))
   api.get(managerPath,{preHandler:authenticate},manager(async req=>{
     const result=await pool.query(`select a.assignment_id,a.task_actions,a.permissions,a.disabled,a.revision,u.email as username
       from operation_staff_access a join users u on u.id=a.user_id where a.workspace_id=$1 and a.staff_id=$2`,
@@ -77,7 +106,7 @@ export function staffRoutes(api,{pool,authenticate,withWorkspace,requireUuid,ran
     const reject=async(status,error)=>{await db.query('rollback');return reply.code(status).send({error})}
     try{
       await db.query('begin')
-      const person=(await db.query('select first_name,surname from institution_staff where id=$1 and workspace_id=$2 for update',[s,w])).rows[0]
+      const person=(await db.query('select first_name,surname from institution_staff where id=$1 and workspace_id=$2 and archived_at is null for update',[s,w])).rows[0]
       if(!person)return await reject(404,'staff_not_found')
       const old=(await db.query(`select a.*,u.email from operation_staff_access a join users u on a.user_id=u.id
         where a.staff_id=$1 and a.workspace_id=$2 for update`,[s,w])).rows[0]

@@ -230,3 +230,11 @@ export async function closeRequestStream() { /* reserved */ }
 export function revokeStaffDuty(workspaceId,staffId,id){
   return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(staffId)}/assignments/${encodeURIComponent(id)}/revoke`,{method:'POST',body:{}})
 }
+
+export function changeStaffArchive(workspaceId,row){
+  return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel/${encodeURIComponent(row.id)}/archive`,
+    {method:'POST',body:{archived:!row.archived_at,revision:row.archive_revision}})
+}
+export function staffDirectory(workspaceId){
+  return request(`/workspaces/${encodeURIComponent(workspaceId)}/personnel?includeArchived=1`)
+}

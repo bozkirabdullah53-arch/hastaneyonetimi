@@ -52,7 +52,7 @@ export function workflows(route,pool,transaction){
     if(!manager(req))return fail(403)
     const link=await db.query(`insert into operation_links(workspace_id,staff_id,user_id,linked_by)
       select s.workspace_id,s.id,m.user_id,$4 from institution_staff s join workspace_members m using(workspace_id)
-      join users a on a.id=m.user_id where s.workspace_id=$1 and s.id=$2 and m.user_id=$3 and a.status='approved'
+      join users a on a.id=m.user_id where s.workspace_id=$1 and s.id=$2 and s.archived_at is null and m.user_id=$3 and a.status='approved'
       on conflict do nothing returning staff_id`,[w,b.staffId,b.userId,u])
     if(!link.rowCount)return fail(409)
     const open=await db.query("select * from operation_tasks where workspace_id=$1 and staff_id=$2 and status in ('pending','active','blocked')",[w,b.staffId])
@@ -62,6 +62,7 @@ export function workflows(route,pool,transaction){
   post('cases',schema,async(db,w,u,req,b)=>{
     const data=z.object(details[b.kind]).strict().safeParse(b.details)
     if(!data.success || (b.kind==='quality')!==!!b.findingId)return fail()
+    if(!(await db.query('select id from institution_staff where workspace_id=$1 and id=$2 and archived_at is null for share',[w,b.staffId])).rowCount)return fail(409)
     const user=await assignee(db,w,b.staffId)
     if(!user || !(await db.query("select 1 from workspace_members where workspace_id=$1 and user_id=$2 and role<>'viewer'",[w,user])).rowCount)return fail(409)
     if(!(await db.query("select 1 from workspace_members m join users u on u.id=m.user_id where u.status='approved' and m.workspace_id=$1 and m.user_id<>$2 and m.role in ('owner','hospital_director')",[w,user])).rowCount)return fail(409)
