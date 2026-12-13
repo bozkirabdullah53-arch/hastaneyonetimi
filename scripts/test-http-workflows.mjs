@@ -362,5 +362,15 @@ try {
   check((await signIn(reset.data.password)).status,403,'temporary credential expired')
   check((await call('POST',grantPath,{action:'disable',revision:4},1)).status,200,'director disables account')
   check((await signIn(reset.data.password)).status,403,'disabled access rejected')
+  const singlePath=directorPath+'/personnel'
+  const one={firstName:'Test',surname:'Tek',title:'Memur',department:'Deneme'}
+  const savedSingle=await call('POST',singlePath,{...one,email:'  Personel@Example.test  '},2)
+  check(savedSingle.status,201,'director creates one person')
+  check(savedSingle.data.email,'personel@example.test','manual email normalized')
+  const noEmail=await call('POST',singlePath,{...one,surname:'Ek',email:''},2)
+  check(noEmail.status,201,'manual staff without email')
+  check(noEmail.data.email,null,'empty email stored as null')
+  check((await call('GET',singlePath,undefined,2)).data.some(r=>r.id===savedSingle.data.id),true,'manual record persisted')
+  check((await call('POST',prefix+'/personnel',one,2)).status,403,'viewer cannot add manually')
   console.log(`HTTP and data preservation workflows passed: ${checks} checks.`)
 } finally { if(app) await app.close(); await db.close() }

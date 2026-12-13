@@ -587,7 +587,7 @@ await app.register(async api => {
       if (!['owner', 'hospital_director'].includes(req.workspace.role)) return reply.code(403).send({ error: 'director_permission_required' })
       const row = request.body || {}
       if (!row.firstName?.trim() || !row.surname?.trim()) return reply.code(400).send({ error: 'staff_name_required' })
-      const result = await pool.query(`insert into institution_staff(workspace_id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_by) values($1,nullif(trim($2),''),trim($3),trim($4),coalesce(trim($5),''),coalesce(trim($6),''),nullif(lower(trim($7),''),''),nullif(trim($8),''),nullif(trim($9),''),'manual',$10) returning id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_at`, [req.workspace.id,row.nationalId || '',row.firstName,row.surname,row.title || '',row.department || '',row.email || '',row.phone || '',row.employeeCode || '',req.auth.sub])
+      const result = await pool.query(`insert into institution_staff(workspace_id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_by) values($1,nullif(trim($2),''),trim($3),trim($4),coalesce(trim($5),''),coalesce(trim($6),''),nullif(lower(trim($7)),''),nullif(trim($8),''),nullif(trim($9),''),'manual',$10) returning id,national_id,first_name,surname,title,department,email,phone,employee_code,source,created_at`, [req.workspace.id,row.nationalId || '',row.firstName,row.surname,row.title || '',row.department || '',row.email || '',row.phone || '',row.employeeCode || '',req.auth.sub])
       return reply.code(201).send(result.rows[0])
     })
   )
