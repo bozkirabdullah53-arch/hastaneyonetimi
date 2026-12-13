@@ -79,7 +79,7 @@ export function operations(api, { pool, authenticate, withWorkspace, actorTransa
       concat_ws(' ',d.first_name,d.surname) as finisher
       from operation_tasks t left join institution_staff s on s.id=t.staff_id and s.workspace_id=t.workspace_id
       left join operation_schedules sc on sc.task_id=t.id and sc.workspace_id=t.workspace_id
-      left join operation_links l on l.workspace_id=t.workspace_id and l.staff_id=t.staff_id
+      left join operation_links l on l.workspace_id=t.workspace_id and l.staff_id=t.staff_id and s.archived_at is null
       left join operation_cases k on k.workspace_id=t.workspace_id and k.task_id=t.id
       join users c on c.id=t.created_by left join users d on d.id=t.completed_by
       where t.workspace_id=$1 order by t.updated_at desc`,[w,u])
@@ -145,7 +145,8 @@ export function operations(api, { pool, authenticate, withWorkspace, actorTransa
             select workspace_id,title,description,priority,(select id from institution_staff where id=operation_tasks.staff_id and archived_at is null),due_date+$3::int,$4 from operation_tasks where workspace_id=$1 and id=$2 returning *`,[w,task.id,schedule.repeat_days,u])).rows[0]
           await db.query('insert into operation_schedules(workspace_id,task_id,repeat_days) values($1,$2,$3)',[w,next.id,schedule.repeat_days])
           await history(db,w,u,next)
-          await notifyTask(db,w,next,'Tekrarlayan görev',assigned||u)
+          const nextRecipient=next.staff_id?await assignee(db,w,next.staff_id):null
+          await notifyTask(db,w,next,'Tekrarlayan görev',nextRecipient||u)
         }
         return task
       })

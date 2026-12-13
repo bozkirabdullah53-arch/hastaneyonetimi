@@ -20,6 +20,7 @@ export async function notifyTask(db,w,t,label,recipient){
 }
 export async function assignee(db,w,staff){
   return (await db.query(`select l.user_id from operation_links l join workspace_members m using(workspace_id,user_id)
+    join institution_staff s on s.workspace_id=l.workspace_id and s.id=l.staff_id and s.archived_at is null
     join users u on u.id=l.user_id where l.workspace_id=$1 and l.staff_id=$2 and u.status='approved'`,[w,staff])).rows[0]?.user_id
 }
 export async function history(db,w,u,t){

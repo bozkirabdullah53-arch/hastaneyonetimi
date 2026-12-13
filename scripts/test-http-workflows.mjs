@@ -419,6 +419,19 @@ try {
   check((await directory()).access_state,'disabled','restored access remains disabled')
   check((await signIn(liveAccount.data.password)).status,403,'restored staff cannot reuse password')
   check(await oldHashes(),taskSnapshot,'archive retains tasks and history')
+  const repeatAfterArchive=(await post('tasks',{...taskBody,title:'Archive repeat',dueDate:'2026-12-25',repeatDays:7})).data
+  check((await archiveStaff(true,2)).status,200,'archive with weekly task')
+  const archivedView=(await call('GET',tasks,undefined,3)).data
+  check(archivedView.tasks.some(t=>t.id===repeatAfterArchive.id&&t.mine),false,'former assignee not marked responsible')
+  check(archivedView.staff.some(s=>s.id===staffId),false,'archived person absent from picker')
+  const countNotices=async who=>(await query('select count(*)::int as n from operation_notices where workspace_id=$1 and user_id=$2',[ws,who])).rows[0].n
+  const formerBefore=await countNotices(ids[3])
+  check((await call('PATCH',tasks+'/'+repeatAfterArchive.id,{version:1,status:'done'},1)).status,200,'manager closes previous occurrence')
+  const nextItem=(await call('GET',tasks,undefined,1)).data.tasks.find(t=>t.title==='Archive repeat'&&t.id!==repeatAfterArchive.id)
+  check(nextItem.staff_id,null,'next task unassigned')
+  check(await countNotices(ids[3]),formerBefore,'no new alerts for archived assignee')
+  check((await query('select n.user_id from operation_notices n join operation_targets g on g.notice_id=n.id where g.workspace_id=$1 and g.task_id=$2',[ws,nextItem.id])).rows.map(r=>r.user_id),[ids[1]],'only closing manager receives next occurrence')
+  check((await archiveStaff(false,3)).status,200,'restore after repeat')
   const singlePath=directorPath+'/personnel'
   const one={firstName:'Test',surname:'Tek',title:'Memur',department:'Deneme'}
   const savedSingle=await call('POST',singlePath,{...one,email:'  Personel@Example.test  '},2)

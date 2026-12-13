@@ -1,7 +1,7 @@
 {
-  "releaseId": "20261213-archive-v8",
-  "sourceSha256": "c538c811786dd1567f1da8b4f69517d0e1037de1f3c4836184a992e17a4a2544",
-  "sourceTreeSha256": "c538c811786dd1567f1da8b4f69517d0e1037de1f3c4836184a992e17a4a2544",
-  "builtAt": "2026-12-13T16:33:22.859Z",
-  "baseCommit": "58b7da6db836d63d336f1c58729793cf4aa7c628"
+  "releaseId": "20261213-notices-v9",
+  "sourceSha256": "01b8abd047867cb885ce5ff52637e26d4a6d5b4e4412f84a7acd2850d85bb411",
+  "sourceTreeSha256": "01b8abd047867cb885ce5ff52637e26d4a6d5b4e4412f84a7acd2850d85bb411",
+  "builtAt": "2026-12-13T16:43:49.693Z",
+  "baseCommit": "b507ef6532d8668fb31e88612f082cad40328029"
 }
